@@ -16,6 +16,11 @@ export interface UsersTable {
   created_at: CreatedAt
   /** The secret in a shared passport's link (/p/<token>); null when not shared. */
   share_token: ColumnType<string | null, string | null | undefined, string | null>
+  /**
+   * Where the person lives, as a country code; null when not set. Private: it
+   * colors their own map and keeps that country off their passport stamps.
+   */
+  home_country: ColumnType<string | null, string | null | undefined, string | null>
 }
 
 export interface InviteCodesTable {

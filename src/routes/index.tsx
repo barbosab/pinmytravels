@@ -38,7 +38,8 @@ function useToday(serverToday: string): string {
 function Dashboard({ data, serverToday }: { data: TravelData; serverToday: string }) {
   const { user } = Route.useRouteContext()
   const today = useToday(serverToday)
-  const summary = useMemo(() => summarize(data, today), [data, today])
+  const home = user?.homeCountry ?? null
+  const summary = useMemo(() => summarize(data, today, home), [data, today, home])
   const [selected, setSelected] = useState<string | null>(null)
   const empty = data.trips.length === 0 && data.wishes.length === 0
 
@@ -63,7 +64,7 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
       </div>
 
       <TravelMap statuses={summary.statuses} pins={summary.pins} selected={selected} onSelect={setSelected} />
-      <Legend />
+      <Legend home={Boolean(home)} />
 
       {selected && (
         <CountryPanel
@@ -96,10 +97,11 @@ function count(n: number, one: string, many: string) {
   return `${n} ${n === 1 ? one : many}`
 }
 
-function Legend() {
+function Legend({ home }: { home: boolean }) {
+  const shown = (Object.keys(STATUS_LABEL) as CountryStatus[]).filter((s) => home || s !== 'home')
   return (
     <ul className="flex flex-wrap gap-4 text-sm text-ink-soft">
-      {(Object.keys(STATUS_LABEL) as CountryStatus[]).map((s) => (
+      {shown.map((s) => (
         <li key={s} className="flex items-center gap-2">
           <span aria-hidden className="inline-block h-3 w-5 rounded-sm" style={{ background: STATUS_COLOR[s] }} />
           {STATUS_LABEL[s]}
@@ -148,7 +150,10 @@ function CountryPanel({
             </span>
             {countryName(code)}
           </h2>
-          <p className="text-sm text-ink-soft">{status ? STATUS_LABEL[status] : 'Not on your map yet'}</p>
+          <p className="text-sm text-ink-soft">
+            {status ? STATUS_LABEL[status] : 'Not on your map yet'}
+            {status === 'home' && (trips.length ? ` · ${count(trips.length, 'trip', 'trips')} at home` : ' · Add trips to cities here too')}
+          </p>
         </div>
         <button onClick={onClose} className="text-ink-soft hover:text-ink" aria-label="Close">
           ×
@@ -175,9 +180,11 @@ function CountryPanel({
         >
           Add a trip here
         </Link>
-        <button onClick={toggleWish} className="rounded-full border border-ink/20 bg-white px-4 py-1.5 hover:bg-paper-deep">
-          {countryWish ? 'Remove from wish list' : 'Add to wish list'}
-        </button>
+        {(status !== 'home' || countryWish) && (
+          <button onClick={toggleWish} className="rounded-full border border-ink/20 bg-white px-4 py-1.5 hover:bg-paper-deep">
+            {countryWish ? 'Remove from wish list' : 'Add to wish list'}
+          </button>
+        )}
       </div>
       {error && <p className="mt-2 text-sm text-stamp">{error}</p>}
     </div>

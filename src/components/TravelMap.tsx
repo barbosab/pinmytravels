@@ -12,13 +12,13 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import countryPoints from '../data/country-points.json'
 import { countryName } from '../lib/countries'
 import { unwrapAntimeridian } from '../lib/geo'
-import { STATUS_COLOR, type CountryStatus, type Pin } from '../lib/map-summary'
+import { STATUS_COLOR, type CountryStatus, type Pin, type PinKind } from '../lib/map-summary'
 
 const LAND = '#f4ecd8'
 const SEA = '#cfe3e6'
 const BORDER = '#b9ad94'
 const INK = '#1f2a44'
-const PIN_COLOR: Record<CountryStatus, string> = { visited: INK, upcoming: '#9a6213', wish: '#c2493d' }
+const PIN_COLOR: Record<PinKind, string> = { visited: INK, upcoming: '#9a6213', wish: '#c2493d' }
 
 interface Props {
   statuses: Record<string, CountryStatus>
@@ -28,10 +28,10 @@ interface Props {
 }
 
 function fillColor(statuses: Record<string, CountryStatus>): ExpressionSpecification | string {
-  const groups: Record<CountryStatus, string[]> = { visited: [], upcoming: [], wish: [] }
+  const groups: Record<CountryStatus, string[]> = { home: [], visited: [], upcoming: [], wish: [] }
   for (const [code, status] of Object.entries(statuses)) groups[status].push(code)
   const args: unknown[] = []
-  for (const status of ['visited', 'upcoming', 'wish'] as const) {
+  for (const status of ['home', 'visited', 'upcoming', 'wish'] as const) {
     if (groups[status].length) args.push(groups[status], STATUS_COLOR[status])
   }
   return args.length ? (['match', ['get', 'c'], ...args, LAND] as unknown as ExpressionSpecification) : LAND

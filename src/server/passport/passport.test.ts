@@ -5,6 +5,7 @@ import { createTestDb } from '../db/testing'
 import { signUp } from '../signup/signup'
 import { createTrip } from '../travel/repository'
 import { checkTrip } from '../travel/validate'
+import { setHomeCountry } from '../account/account'
 import { SHARE_TOKEN_PATTERN, getOwnPassport, getSharedPassport, setSharing } from './repository'
 
 let db: Kysely<Database>
@@ -64,5 +65,17 @@ describe('passport sharing', () => {
     expect((await getSharedPassport(db, token, TODAY))!.stamps.map((s) => s.countryCode)).toEqual(['BR'])
     expect(await getSharedPassport(db, 'nope', TODAY)).toBeUndefined()
     expect(await getSharedPassport(db, `${token}x`, TODAY)).toBeUndefined()
+  })
+})
+
+describe('home country on the passport', () => {
+  it('reads it from the account: no stamp at home, still counted', async () => {
+    await setHomeCountry(db, alice.id, 'IT')
+    const own = await getOwnPassport(db, alice, TODAY)
+    expect(own.passport.stamps.map((s) => s.countryCode)).toEqual(['PT'])
+    expect(own.passport.countryCount).toBe(2)
+    const shared = await getSharedPassport(db, (await setSharing(db, alice.id, true))!, TODAY)
+    expect(shared).toMatchObject({ stamps: [], countryCount: 1, sinceYear: 2019 })
+    expect(JSON.stringify(shared)).not.toContain('IT')
   })
 })

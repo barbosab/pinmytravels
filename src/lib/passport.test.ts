@@ -87,3 +87,33 @@ describe('buildPassport', () => {
     expect(buildPassport('x', [], TODAY, 'public')).toEqual({ handle: 'x', stamps: [], countryCount: 0, sinceYear: null })
   })
 })
+
+describe('home country', () => {
+  const trips = [
+    trip('2024-05-03', ['US']),
+    trip('2024-07-01', ['CA', 'US'], { endOn: '2024-07-10' }),
+    trip('2025-03-01', ['PT']),
+  ]
+
+  it('counts trips at home but stamps only other countries', () => {
+    const p = buildPassport('alice', trips, TODAY, 'owner', 'US')
+    expect(p.stamps.map((s) => s.countryCode)).toEqual(['CA', 'PT'])
+    expect(p.countryCount).toBe(3)
+    expect(p.sinceYear).toBe(2024)
+  })
+
+  it('never names the home country on a shared passport', () => {
+    const p = buildPassport('alice', trips, TODAY, 'public', 'US')
+    expect(JSON.stringify(p)).not.toContain('US')
+    expect(p.countryCount).toBe(3)
+  })
+
+  it('stamps everything when no home country is set', () => {
+    expect(buildPassport('alice', trips, TODAY, 'owner').stamps.map((s) => s.countryCode)).toEqual([
+      'US',
+      'CA',
+      'US',
+      'PT',
+    ])
+  })
+})

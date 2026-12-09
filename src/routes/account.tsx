@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { PageCard } from '../components/PageCard'
+import { CountryLabel, CountrySearch } from '../components/Pickers'
 import { localToday } from '../lib/dates'
 import { requireAccount } from '../lib/guards'
-import { deleteAccountFn, exportAccountFn } from '../server/functions/account'
+import { deleteAccountFn, exportAccountFn, setHomeCountryFn } from '../server/functions/account'
 
 export const Route = createFileRoute('/account')({
   beforeLoad: ({ context, location }) => ({ user: requireAccount(context, location.href) }),
@@ -17,11 +18,74 @@ function AccountPage() {
     <div className="space-y-6">
       <PageCard kicker="Your account" title={`@${user.handle}`}>
         <div className="space-y-8">
+          <HomeSection home={user.homeCountry} />
           <ExportSection />
           <DeleteSection handle={user.handle} />
         </div>
       </PageCard>
     </div>
+  )
+}
+
+function HomeSection({ home }: { home: string | null }) {
+  const router = useRouter()
+  const [changing, setChanging] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function save(countryCode: string | null) {
+    setBusy(true)
+    setError(null)
+    try {
+      await setHomeCountryFn({ data: { countryCode } })
+      await router.invalidate()
+      setChanging(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section>
+      <h2 className="font-semibold">Home country</h2>
+      <p className="mt-1 text-sm text-ink-soft">
+        Colors where you live on your map. Trips at home still pin their cities and count toward your
+        countries, but don't get a passport stamp. Only you see it; a shared passport never shows it.
+      </p>
+      {home && !changing ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="rounded-full border border-ink/20 bg-white px-3 py-1.5">
+            <CountryLabel code={home} />
+          </span>
+          <button
+            onClick={() => setChanging(true)}
+            disabled={busy}
+            className="rounded-full border border-ink/20 bg-white px-4 py-1.5 text-sm hover:bg-paper-deep disabled:opacity-50"
+          >
+            Change
+          </button>
+          <button
+            onClick={() => save(null)}
+            disabled={busy}
+            className="rounded-full px-3 py-1.5 text-sm text-ink-soft hover:text-stamp disabled:opacity-50"
+          >
+            Clear
+          </button>
+        </div>
+      ) : (
+        <div className="mt-3 space-y-2">
+          <CountrySearch label="Where do you live?" exclude={home ? [home] : []} onPick={(code) => save(code)} />
+          {changing && (
+            <button onClick={() => setChanging(false)} className="text-sm text-ink-soft hover:text-ink">
+              Cancel
+            </button>
+          )}
+        </div>
+      )}
+      {error && <p className="mt-2 text-sm text-stamp">{error}</p>}
+    </section>
   )
 }
 
@@ -52,8 +116,8 @@ function ExportSection() {
     <section>
       <h2 className="font-semibold">Download your data</h2>
       <p className="mt-1 text-sm text-ink-soft">
-        Everything you've added: your trips with their places, dates and notes, and your wish list, as a JSON
-        file.
+        Everything you've added: your trips with their places, dates and notes, your wish list and home
+        country, as a JSON file.
       </p>
       <button
         onClick={download}

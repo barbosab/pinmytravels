@@ -8,7 +8,7 @@ import { searchPlaces } from '../places/places'
 import { signUp } from '../signup/signup'
 import { createTrip, createWish, listTravel } from '../travel/repository'
 import { checkTrip, checkWish } from '../travel/validate'
-import { deleteAccount, exportAccount } from './account'
+import { deleteAccount, exportAccount, setHomeCountry } from './account'
 
 let db: Kysely<Database>
 let alice: string
@@ -43,17 +43,38 @@ afterEach(async () => {
 describe('exportAccount', () => {
   it('includes everything you added, and nothing of anyone else', async () => {
     await setSharing(db, alice, true)
+    await setHomeCountry(db, alice, 'US')
     const data = await exportAccount(db, alice, new Date('2026-12-09T00:00:00Z'))
     expect(data).toMatchObject({
       format: 'pinmytravels-export',
       version: 1,
       exportedAt: '2026-12-09T00:00:00.000Z',
-      account: { handle: 'alice', passportShared: true },
+      account: { handle: 'alice', passportShared: true, homeCountry: 'US' },
       trips: [{ title: 'Spring', notes: 'Tram 28', countries: ['PT'], startOn: '2024-05-03' }],
       wishes: [{ countryCode: 'IS', note: 'Aurora' }],
     })
     expect(data.trips[0]!.places[0]).toMatchObject({ name: 'Lisbon' })
     expect(JSON.stringify(data)).not.toMatch(/BR|bob|share_token|oidc/)
+  })
+})
+
+describe('setHomeCountry', () => {
+  const home = async (id: string) =>
+    (await db.selectFrom('users').select('home_country').where('id', '=', id).executeTakeFirstOrThrow()).home_country
+
+  it('sets, changes and clears only your own', async () => {
+    await setHomeCountry(db, alice, 'PT')
+    await setHomeCountry(db, alice, 'GF')
+    expect(await home(alice)).toBe('GF')
+    expect(await home(bob)).toBeNull()
+    await setHomeCountry(db, alice, null)
+    expect(await home(alice)).toBeNull()
+  })
+
+  it('refuses codes that are not in the country list', async () => {
+    await expect(setHomeCountry(db, alice, 'XX')).rejects.toThrow(/Unknown country/)
+    await expect(setHomeCountry(db, alice, 'us')).rejects.toThrow(/Unknown country/)
+    expect(await home(alice)).toBeNull()
   })
 })
 
