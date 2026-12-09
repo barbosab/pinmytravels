@@ -16,7 +16,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: migrate
-          image: ghcr.io/barbosab/pinmytravels:1.2.0
+          image: ghcr.io/barbosab/pinmytravels:1.3.0
           command: [node, .output/jobs/migrate.mjs]
           env:
             - name: DATABASE_URL
