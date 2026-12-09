@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, createFileRoute, redirect, useNavigate, useParams, useRouter } from '@tanstack/react-router'
 import maplibreCss from 'maplibre-gl/dist/maplibre-gl.css?url'
-import { CountryLabel } from '../components/Pickers'
+import { Stamp } from '../components/Stamp'
+import { buildPassport } from '../lib/passport'
+import { CountryLabel, CountrySearch } from '../components/Pickers'
 import { TravelMap } from '../components/TravelMap'
 import { countryFlag, countryName } from '../lib/countries'
 import { formatTripDates, isUpcoming, localToday } from '../lib/dates'
@@ -52,7 +54,23 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
   useEffect(() => {
     if (code) setPicked(code)
   }, [code])
+  const finder = useRef<HTMLDivElement>(null)
+  const panelHeading = useRef<HTMLHeadingElement>(null)
+  const focusPanel = useRef(false)
   const selected = code ?? picked
+  useEffect(() => {
+    if (focusPanel.current) {
+      panelHeading.current?.focus()
+      focusPanel.current = false
+    }
+  }, [selected])
+
+  function findCountry(next: string) {
+    if (next === selected) panelHeading.current?.focus()
+    else focusPanel.current = true
+    select(next)
+  }
+
   const empty = data.trips.length === 0 && data.wishes.length === 0
 
   function select(next: string | null) {
@@ -67,67 +85,66 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
     if (code) void navigate({ to: '/' })
   }
 
-  const map = (
-    <>
-      <TravelMap statuses={summary.statuses} pins={summary.pins} selected={selected} onSelect={select} focus={focus} />
-      <Legend home={Boolean(home)} />
-    </>
-  )
-
-  if (focus) {
-    return (
-      <section className="space-y-6">
-        <CountryHeader code={focus} status={summary.statuses[focus]} data={data} />
-        {map}
-        <CountryTrips code={focus} data={data} today={today} />
-      </section>
-    )
-  }
-
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">@{user?.handle}'s travels</h1>
-          <p className="mt-1 text-ink-soft">
-            {count(summary.visitedCountries.length, 'country', 'countries')} visited ·{' '}
-            {count(data.trips.length, 'trip', 'trips')} · {count(data.wishes.length, 'wish', 'wishes')}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Link to="/trips/new" className="rounded-full bg-sea px-4 py-2 font-semibold text-white hover:bg-sea-deep">
-            Add a trip
-          </Link>
-          <Link to="/wishes/new" className="rounded-full border border-ink/20 bg-white px-4 py-2 font-semibold hover:bg-paper-deep">
-            Add a wish
-          </Link>
+      <div className={focus ? 'grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2.3fr)]' : 'space-y-5'}>
+        {focus ? (
+          <CountryHeader code={focus} status={summary.statuses[focus]} data={data} today={today} home={home} />
+        ) : (
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0">
+              <h1 className="atlas-title">@{user?.handle}'s travels</h1>
+              <p className="mt-2 text-ink-soft">
+                {count(summary.visitedCountries.length, 'country', 'countries')} visited ·{' '}
+                {count(data.trips.length, 'trip', 'trips')} · {count(data.wishes.length, 'wish', 'wishes')}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link to="/trips/new" className="atlas-primary">Add a trip</Link>
+              <Link to="/wishes/new" className="atlas-secondary">Add a wish</Link>
+            </div>
+          </div>
+        )}
+        <div className="min-w-0">
+          <TravelMap statuses={summary.statuses} pins={summary.pins} selected={selected} onSelect={select} focus={focus} />
+          <Legend home={Boolean(home)} />
         </div>
       </div>
 
-      {map}
+      {focus ? <CountryTrips code={focus} data={data} today={today} /> : (
+        <>
+          <div ref={finder} className="max-w-md">
+            <CountrySearch label="Find a country on the map" onPick={findCountry} />
+          </div>
+          {selected && (
+            <CountryPanel
+              key={selected}
+              code={selected}
+              status={summary.statuses[selected]}
+              data={data}
+              today={today}
+              headingRef={panelHeading}
+              onClose={() => {
+                select(null)
+                finder.current?.querySelector('input')?.focus()
+              }}
+            />
+          )}
 
-      {selected && (
-        <CountryPanel
-          code={selected}
-          status={summary.statuses[selected]}
-          data={data}
-          today={today}
-          onClose={() => select(null)}
-        />
-      )}
-
-      {empty ? (
-        <div className="rounded-2xl border-2 border-dashed border-ink/20 bg-white/60 p-8 text-center">
-          <p className="stamp-title text-sm text-stamp">Blank map</p>
-          <p className="mt-2 text-ink-soft">
-            Add a trip you've taken, or click a country on the map to start.
-          </p>
-        </div>
-      ) : (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <TripList trips={data.trips} today={today} />
-          <WishList wishes={data.wishes} />
-        </div>
+          {empty ? (
+            <div className="border-t border-ink/25 py-5">
+              <p className="stamp-title text-sm text-stamp">Blank map</p>
+              <p className="mt-2 text-ink-soft">
+                Add a trip you've taken, or click a country on the map to start.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-6 lg:grid-cols-2">
+              <TripList trips={data.trips} today={today} />
+              <WishList wishes={data.wishes} />
+            </div>
+          )}
+        </>
       )}
     </section>
   )
@@ -140,7 +157,7 @@ function count(n: number, one: string, many: string) {
 function Legend({ home }: { home: boolean }) {
   const shown = (Object.keys(STATUS_LABEL) as CountryStatus[]).filter((s) => home || s !== 'home')
   return (
-    <ul className="flex flex-wrap gap-4 text-sm text-ink-soft">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 border-b border-ink/20 py-2.5 text-xs text-ink-soft">
       {shown.map((s) => (
         <li key={s} className="flex items-center gap-2">
           <span aria-hidden className="inline-block h-3 w-5 rounded-sm" style={{ background: STATUS_COLOR[s] }} />
@@ -157,19 +174,23 @@ function CountryPanel({
   data,
   today,
   onClose,
+  headingRef,
 }: {
   code: string
   status: CountryStatus | undefined
   data: TravelData
   today: string
   onClose: () => void
+  headingRef: React.Ref<HTMLHeadingElement>
 }) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const trips = data.trips.filter((t) => t.countries.includes(code))
+  const [busy, setBusy] = useState(false)
   const countryWish = data.wishes.find((w) => w.countryCode === code && !w.place)
 
   async function toggleWish() {
+    setBusy(true)
     setError(null)
     try {
       if (countryWish) await deleteWishFn({ data: { id: countryWish.id } })
@@ -177,14 +198,16 @@ function CountryPanel({
       await router.invalidate()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
+    } finally {
+      setBusy(false)
     }
   }
 
   return (
-    <div className="rounded-2xl border border-ink/15 bg-white/80 p-5">
+    <div className="border-l-2 border-sea bg-paper-deep/65 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold">
+          <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl">
             <span aria-hidden className="mr-2">
               {countryFlag(code)}
             </span>
@@ -195,7 +218,7 @@ function CountryPanel({
             {status === 'home' && (trips.length ? ` · ${count(trips.length, 'trip', 'trips')} at home` : ' · Add trips to cities here too')}
           </p>
         </div>
-        <button onClick={onClose} className="text-ink-soft hover:text-ink" aria-label="Close">
+        <button onClick={onClose} className="grid size-11 shrink-0 place-items-center text-2xl text-ink-soft hover:bg-paper" aria-label="Close country details">
           ×
         </button>
       </div>
@@ -234,12 +257,12 @@ function CountryPanel({
           Add a trip here
         </Link>
         {(status !== 'home' || countryWish) && (
-          <button onClick={toggleWish} className="rounded-full border border-ink/20 bg-white px-4 py-1.5 hover:bg-paper-deep">
-            {countryWish ? 'Remove from wish list' : 'Add to wish list'}
+          <button disabled={busy} onClick={toggleWish} className="rounded-full border border-ink/20 bg-white px-4 py-1.5 hover:bg-paper-deep">
+            {busy ? 'Updating…' : countryWish ? 'Remove from wish list' : 'Add to wish list'}
           </button>
         )}
       </div>
-      {error && <p className="mt-2 text-sm text-stamp">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-stamp">{error}</p>}
     </div>
   )
 }
@@ -249,7 +272,7 @@ function TripList({ trips, today }: { trips: TripView[]; today: string }) {
     <div className="space-y-3">
       <h2 className="stamp-title text-sm text-stamp">Trips</h2>
       {trips.length === 0 && <p className="text-sm text-ink-soft">No trips yet.</p>}
-      <ul className="space-y-3">
+      <ul>
         {newestFirst(trips, today).map((t) => (
           <li key={t.id}>
             <TripCard trip={t} today={today} />
@@ -284,11 +307,11 @@ function TripCard({ trip: t, today, country }: { trip: TripView; today: string; 
     <Link
       to="/trips/$tripId"
       params={{ tripId: t.id }}
-      className="block rounded-xl border border-ink/15 bg-white/80 p-4 hover:border-sea"
+      className="atlas-entry"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="font-semibold">{t.title || t.countries.map(countryName).join(', ')}</span>
-        <span className="shrink-0 text-sm text-ink-soft">{formatTripDates(t.startOn, t.endOn, t.precision)}</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <span className="font-display text-2xl leading-tight">{t.title || t.countries.map(countryName).join(', ')}</span>
+        <span className="font-stamp text-xs text-ink-soft">{formatTripDates(t.startOn, t.endOn, t.precision)}</span>
       </div>
       <p className="mt-1 text-sm">
         {!country && <span aria-hidden>{t.countries.map(countryFlag).join(' ')}</span>}
@@ -306,34 +329,36 @@ function TripCard({ trip: t, today, country }: { trip: TripView; today: string; 
   )
 }
 
-function CountryHeader({ code, status, data }: { code: string; status: CountryStatus | undefined; data: TravelData }) {
+function CountryHeader({ code, status, data, today, home }: {
+  code: string
+  status: CountryStatus | undefined
+  data: TravelData
+  today: string
+  home: string | null
+}) {
   const trips = data.trips.filter((t) => t.countries.includes(code))
   const places = new Set(trips.flatMap((t) => t.places.filter((p) => p.countryCode === code).map((p) => p.id)))
+  const stamp = useMemo(() => buildPassport('', data.trips, today, 'owner', home).stamps
+    .filter((s) => s.countryCode === code).at(-1), [data.trips, today, home, code])
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <Link to="/" className="text-sm text-sea-deep underline">
-          ← World map
-        </Link>
-        <h1 className="mt-1 text-3xl font-bold">
-          <span aria-hidden className="mr-2">
-            {countryFlag(code)}
-          </span>
-          {countryName(code)}
-        </h1>
-        <p className="mt-1 text-ink-soft">
-          {status && `${STATUS_LABEL[status]} · `}
-          {count(trips.length, 'trip', 'trips')}
-          {places.size > 0 && ` · ${count(places.size, 'place', 'places')}`}
-        </p>
+    <div className="min-w-0">
+      <Link to="/" className="text-sm text-sea-deep underline underline-offset-4">← World map</Link>
+      <div className="mt-4 flex items-center justify-between gap-3 md:flex-col md:items-start">
+        <div className="min-w-0">
+          {status && <p className="stamp-title text-xs text-stamp">{STATUS_LABEL[status]}</p>}
+          <h1 className="atlas-title mt-1">{countryName(code)}</h1>
+          <p className="mt-2 text-ink-soft">
+            {count(trips.length, 'trip', 'trips')}
+            {places.size > 0 && ` · ${count(places.size, 'place', 'places')}`}
+          </p>
+        </div>
+        {stamp && (
+          <div className="w-20 shrink-0 -rotate-6 md:my-1 md:w-28">
+            <Stamp countryCode={code} dateLabel={stamp.dateLabel} seed={stamp.seed} />
+          </div>
+        )}
       </div>
-      <Link
-        to="/trips/new"
-        search={{ country: code }}
-        className="rounded-full bg-sea px-4 py-2 font-semibold text-white hover:bg-sea-deep"
-      >
-        Add a trip here
-      </Link>
+      <Link to="/trips/new" search={{ country: code }} className="atlas-primary mt-4">Add a trip here</Link>
     </div>
   )
 }
@@ -346,13 +371,13 @@ function CountryTrips({ code, data, today }: { code: string; data: TravelData; t
   )
   const wishes = data.wishes.filter((w) => w.countryCode === code)
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className={wishes.length ? 'grid gap-6 lg:grid-cols-2' : 'block'}>
       <div className="space-y-3">
         <h2 className="stamp-title text-sm text-stamp">{trips.length === 1 ? 'Your trip here' : 'Trips here'}</h2>
         {trips.length === 1 ? (
           <TripDetail trip={trips[0]!} code={code} today={today} />
         ) : (
-          <ul className="space-y-3">
+          <ul>
             {trips.map((t) => (
               <li key={t.id}>
                 <TripCard trip={t} today={today} country={code} />
@@ -371,9 +396,9 @@ function TripDetail({ trip: t, code, today }: { trip: TripView; code: string; to
   const places = t.places.filter((p) => p.countryCode === code)
   const others = t.countries.filter((c) => c !== code)
   return (
-    <article className="rounded-xl border border-ink/15 bg-white/80 p-5">
+    <article className="border-b border-ink/20 py-3 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 className="text-lg font-semibold">{t.title || formatTripDates(t.startOn, t.endOn, t.precision)}</h3>
+        <h3 className="font-display text-2xl">{t.title || formatTripDates(t.startOn, t.endOn, t.precision)}</h3>
         {t.title && <span className="text-sm text-ink-soft">{formatTripDates(t.startOn, t.endOn, t.precision)}</span>}
       </div>
       {isUpcoming(t.startOn, today) && <UpcomingBadge />}
@@ -410,13 +435,13 @@ function WishList({ wishes, title = 'Wish list' }: { wishes: WishView[]; title?:
     <div className="space-y-3">
       <h2 className="stamp-title text-sm text-stamp">{title}</h2>
       {wishes.length === 0 && <p className="text-sm text-ink-soft">Nothing on your wish list yet.</p>}
-      <ul className="space-y-2">
+      <ul>
         {wishes.map((w) => (
           <li key={w.id}>
             <Link
               to="/wishes/$wishId"
               params={{ wishId: w.id }}
-              className="block rounded-xl border border-ink/15 bg-white/80 px-4 py-3 hover:border-sea"
+              className="atlas-entry"
             >
               {w.place ? (
                 <span>
@@ -439,11 +464,11 @@ function WishList({ wishes, title = 'Wish list' }: { wishes: WishView[]; title?:
 
 function Landing() {
   return (
-    <section className="grid items-center gap-10 py-6 md:grid-cols-2">
+    <section className="grid items-center gap-8 py-4 md:grid-cols-[1.1fr_1fr] md:gap-14 md:py-12">
       <div className="space-y-5">
         <p className="stamp-title text-sm text-stamp">Your travels, pinned</p>
-        <h1 className="text-4xl font-bold leading-tight md:text-5xl">
-          Pin where you've been. Dream up where you're going.
+        <h1 className="atlas-headline">
+          Pin where you’ve been. <em className="text-sea-deep">Dream up</em> where you’re going.
         </h1>
         <p className="text-lg text-ink-soft">
           Keep a map of your trips and your wish list, with private notes, and collect a stamp for every
@@ -451,7 +476,7 @@ function Landing() {
         </p>
         <a
           href="/auth/login"
-          className="inline-block rounded-full bg-sea px-6 py-3 text-lg font-semibold text-white hover:bg-sea-deep"
+          className="atlas-primary"
         >
           Sign in to start
         </a>
@@ -459,16 +484,22 @@ function Landing() {
           Just places and dates. No real names, document numbers or photos, ever.
         </p>
       </div>
-      <div aria-hidden className="grid grid-cols-3 gap-4">
-        {['🗼', '🏯', '🗽', '🏝️', '🏔️', '🕌'].map((icon, i) => (
-          <div
-            key={icon}
-            className="flex aspect-square items-center justify-center rounded-xl border-4 border-double border-stamp/60 bg-white/70 text-4xl"
-            style={{ transform: `rotate(${[-6, 4, -2, 7, -5, 3][i]}deg)` }}
-          >
-            {icon}
+      <div aria-hidden="true" className="stamp-preview">
+        <div className="passport-paper sample-page">
+          <p className="stamp-title border-b border-ink/20 pb-2 text-xs text-ink-soft">Passport of travels</p>
+          <div className="grid grid-cols-2 items-center gap-3 pt-4">
+            {[
+              { countryCode: 'IT', dateLabel: 'MAY 2025', seed: 32 },
+              { countryCode: 'JP', dateLabel: 'OCT 2024', seed: 11 },
+              { countryCode: 'PT', dateLabel: 'JUN 2023', seed: 49 },
+              { countryCode: 'MA', dateLabel: 'MAR 2022', seed: 26 },
+            ].map((stamp, i) => (
+              <div key={stamp.countryCode} style={{ transform: `rotate(${[-8, 5, 4, -7][i]}deg)` }}>
+                <Stamp {...stamp} />
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
       </div>
     </section>
   )

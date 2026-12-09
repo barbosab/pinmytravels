@@ -2,15 +2,16 @@
 
 /* No web fonts are fetched from other sites: the app makes no third-party requests. */
 @theme {
-  --font-sans: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
   --font-stamp: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --color-paper: #fbf6ec;
-  --color-paper-deep: #f3ead8;
-  --color-ink: #1f2a44;
-  --color-ink-soft: #55607a;
-  --color-sea: #2f7f8f;
-  --color-sea-deep: #1f5f6b;
-  --color-stamp: #c2493d;
+  --color-paper: #f9f6ed;
+  --color-paper-deep: #ede8da;
+  --color-ink: #192f37;
+  --color-ink-soft: #53615e;
+  --color-sea: #32665e;
+  --color-sea-deep: #234c46;
+  --color-stamp: #a34132;
   --color-sun: #e8a33d;
 }
 
@@ -83,4 +84,97 @@ body {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
+}
+
+.atlas-title,
+.atlas-headline {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.atlas-title {
+  font-size: clamp(2.25rem, 4.6vw, 3.75rem);
+}
+
+.atlas-headline {
+  font-size: clamp(3.1rem, 6.8vw, 5rem);
+}
+
+.atlas-entry {
+  display: block;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 22%, transparent);
+  padding: 0.85rem 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.atlas-entry:hover,
+.atlas-entry:focus-visible {
+  background-color: var(--color-paper-deep);
+}
+
+:where(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--color-sea-deep);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 50;
+  inset: 0 auto auto 1rem;
+  transform: translateY(-150%);
+  padding: 0.75rem;
+  background-color: var(--color-paper);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+@media (pointer: coarse) {
+  :where(button, a.rounded-full, nav a, [role="option"]) {
+    min-height: 44px;
+  }
+}
+
+.atlas-primary,
+.atlas-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--color-ink);
+  border-radius: 0.35rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.atlas-primary {
+  background: var(--color-ink);
+  color: white;
+}
+
+.atlas-primary:hover {
+  background: var(--color-sea-deep);
+}
+
+.atlas-secondary:hover {
+  background: var(--color-paper-deep);
+}
+
+.stamp-preview {
+  overflow: hidden;
+  padding: 8% 9% 0;
+  background: #d9e5df;
+  border: 1px solid rgb(25 47 55 / 15%);
+}
+
+.sample-page {
+  padding: 7% 8% 3%;
+  transform: translateY(3%) rotate(-5deg);
+  border-radius: 2px 9px 0 0;
+  box-shadow: -5px 0 0 -2px #e1d8bc, -9px 0 0 -4px #24443f, 0 5px 18px #213d3822;
 }

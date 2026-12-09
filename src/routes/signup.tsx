@@ -64,9 +64,9 @@ function SignupPage() {
   const canSubmit = status.kind === 'ok' && (!needsInvite || inviteCode.trim()) && !submitting
 
   return (
-    <div className="mx-auto max-w-md rounded-2xl border-2 border-dashed border-ink/20 bg-white/70 p-8">
+    <div className="mx-auto max-w-md border-t-2 border-ink pt-5">
       <p className="stamp-title text-sm text-stamp">New traveler</p>
-      <h1 className="mt-1 text-2xl font-bold">Pick a handle</h1>
+      <h1 className="mt-1 atlas-title">Pick a handle</h1>
       <p className="mt-2 text-sm text-ink-soft">
         This is the only name the app shows. Use a nickname, not your real name.
       </p>

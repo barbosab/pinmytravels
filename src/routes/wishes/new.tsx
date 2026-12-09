@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { PageCard } from '../../components/PageCard'
 import { Chip, CountryLabel, CountrySearch, PlaceSearch, placeLabel } from '../../components/Pickers'
 import { NotesPrivacyHint, TextProblem } from '../../components/TripForm'
-import { isCountryCode } from '../../lib/countries'
+import { countryName, isCountryCode } from '../../lib/countries'
 import { requireAccount } from '../../lib/guards'
 import { NOTES_MAX_LENGTH } from '../../lib/text-screening'
 import { createWishFn, type PlaceOption } from '../../server/functions/travel'
@@ -62,7 +62,7 @@ function NewWish() {
           <div className="space-y-2">
             <CountrySearch label="Country" onPick={setCountry} />
             {country && (
-              <Chip onRemove={() => setCountry(null)}>
+              <Chip removeLabel={`Remove ${countryName(country)}`} onRemove={() => setCountry(null)}>
                 <CountryLabel code={country} />
               </Chip>
             )}
@@ -70,7 +70,7 @@ function NewWish() {
         ) : (
           <div className="space-y-2">
             <PlaceSearch label="City or town" onPick={setPlace} />
-            {place && <Chip onRemove={() => setPlace(null)}>📍 {placeLabel(place)}</Chip>}
+            {place && <Chip removeLabel={`Remove ${placeLabel(place)}`} onRemove={() => setPlace(null)}>📍 {placeLabel(place)}</Chip>}
           </div>
         )}
 
@@ -89,15 +89,15 @@ function NewWish() {
           <TextProblem text={note} />
         </label>
 
-        {error && <p className="rounded-lg bg-stamp/10 px-3 py-2 text-sm text-stamp">{error}</p>}
+        {error && <p role="alert" className="rounded-lg bg-stamp/10 px-3 py-2 text-sm text-stamp">{error}</p>}
 
         <div className="flex items-center gap-3">
           <button
             type="submit"
             disabled={busy || !ready}
-            className="rounded-full bg-sea px-5 py-2.5 font-semibold text-white hover:bg-sea-deep disabled:cursor-not-allowed disabled:opacity-50"
+            className="atlas-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Add to wish list
+            {busy ? 'Saving…' : 'Add to wish list'}
           </button>
           <a href="/" className="text-sm text-ink-soft hover:text-ink">
             Cancel

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { countryName } from '../lib/countries'
 import type { DatePrecision } from '../lib/dates'
 import { NOTES_MAX_LENGTH, TITLE_MAX_LENGTH, screenText } from '../lib/text-screening'
 import type { PinPlace, TripView } from '../lib/travel'
@@ -35,7 +36,8 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
   const [start, setStart] = useState(trip ? toInput(trip.startOn, trip.precision) : '')
   const [end, setEnd] = useState(trip?.endOn ? toInput(trip.endOn, trip.precision) : '')
   const [notes, setNotes] = useState(trip?.notes ?? '')
-  const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<'save' | 'delete' | null>(null)
+  const busy = pending !== null
   const [error, setError] = useState<string | null>(null)
 
   function switchPrecision(p: DatePrecision) {
@@ -47,7 +49,7 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
-    setBusy(true)
+    setPending('save')
     const data = {
       title,
       countries,
@@ -63,19 +65,19 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
       await navigate({ to: '/' })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
-      setBusy(false)
+      setPending(null)
     }
   }
 
   async function onDelete() {
     if (!trip || !window.confirm('Delete this trip? This cannot be undone.')) return
-    setBusy(true)
+    setPending('delete')
     try {
       await deleteTripFn({ data: { id: trip.id } })
       await navigate({ to: '/' })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
-      setBusy(false)
+      setPending(null)
     }
   }
 
@@ -86,13 +88,14 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
       <div className="space-y-2">
         <CountrySearch
           label="Countries"
+          hint="Choose a country or add a city below to include its country."
           exclude={countries}
           onPick={(code) => setCountries((c) => [...c, code])}
         />
         {countries.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {countries.map((code) => (
-              <Chip key={code} onRemove={() => setCountries((c) => c.filter((x) => x !== code))}>
+              <Chip removeLabel={`Remove ${countryName(code)}`} key={code} onRemove={() => setCountries((c) => c.filter((x) => x !== code))}>
                 <CountryLabel code={code} />
               </Chip>
             ))}
@@ -118,7 +121,7 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
         {places.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {places.map((p) => (
-              <Chip key={p.id} onRemove={() => setPlaces((ps) => ps.filter((x) => x.id !== p.id))}>
+              <Chip removeLabel={`Remove ${placeLabel(p)}`} key={p.id} onRemove={() => setPlaces((ps) => ps.filter((x) => x.id !== p.id))}>
                 📍 {placeLabel(p)}
               </Chip>
             ))}
@@ -143,7 +146,7 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm">
-            <span className="font-semibold">Start</span>
+            <span className="font-semibold">Start (required)</span>
             <input type={dateType} className={input} value={start} onChange={(e) => setStart(e.target.value)} required />
           </label>
           <label className="block text-sm">
@@ -179,15 +182,15 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
         <TextProblem text={notes} />
       </label>
 
-      {error && <p className="rounded-lg bg-stamp/10 px-3 py-2 text-sm text-stamp">{error}</p>}
+      {error && <p role="alert" className="rounded-lg bg-stamp/10 px-3 py-2 text-sm text-stamp">{error}</p>}
 
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={busy || (countries.length === 0 && places.length === 0) || !start}
-          className="rounded-full bg-sea px-5 py-2.5 font-semibold text-white hover:bg-sea-deep disabled:cursor-not-allowed disabled:opacity-50"
+          className="atlas-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {trip ? 'Save trip' : 'Add trip'}
+          {pending === 'save' ? 'Saving…' : trip ? 'Save trip' : 'Add trip'}
         </button>
         <a href="/" className="text-sm text-ink-soft hover:text-ink">
           Cancel
@@ -199,7 +202,7 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
             disabled={busy}
             className="ml-auto rounded-full border border-stamp/40 px-4 py-2 text-sm text-stamp hover:bg-stamp/10"
           >
-            Delete trip
+            {pending === 'delete' ? 'Deleting…' : 'Delete trip'}
           </button>
         )}
       </div>

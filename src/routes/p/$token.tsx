@@ -24,7 +24,7 @@ function SharedPassport() {
   return (
     <section className="space-y-8">
       <div className="no-print text-center">
-        <h1 className="text-3xl font-bold">@{passport.handle}'s passport</h1>
+        <h1 className="atlas-title">@{passport.handle}'s passport</h1>
         <p className="mt-1 text-ink-soft">
           {passport.countryCount} {passport.countryCount === 1 ? 'country' : 'countries'} and counting.
         </p>
