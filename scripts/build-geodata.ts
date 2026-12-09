@@ -14,7 +14,8 @@
 import { writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { presimplify, quantile, simplify } from 'topojson-simplify'
-import { quantize } from 'topojson-client'
+import { feature, quantize } from 'topojson-client'
+import type { Feature, Polygon } from 'geojson'
 import type { GeometryCollection, Topology } from 'topojson-specification'
 
 const require = createRequire(import.meta.url)
@@ -84,6 +85,59 @@ for (const g of atlas.objects.countries.geometries) {
   delete (g as { id?: unknown }).id
 }
 delete (atlas.objects as Record<string, unknown>).land
+
+// Natural Earth draws some territories with their own ISO code as part of
+// another country's outline, so a trip to Paris would also color French
+// Guiana. Move those parts into outlines of their own. Each box
+// ([west, south, east, north]) is matched against a part's centroid; the build
+// fails if a box matches nothing, so a data update can't silently undo this.
+const TERRITORIES: Record<string, { code: string; box: [number, number, number, number] }[]> = {
+  FR: [
+    { code: 'GF', box: [-55, 1, -51, 6.5] }, // French Guiana
+    { code: 'GP', box: [-62, 15.8, -60.9, 16.6] }, // Guadeloupe
+    { code: 'MQ', box: [-61.3, 14.3, -60.7, 15] }, // Martinique
+    { code: 'RE', box: [55, -21.5, 56, -20.8] }, // Réunion
+    { code: 'YT', box: [44.9, -13.1, 45.4, -12.5] }, // Mayotte
+  ],
+  NO: [{ code: 'SJ', box: [-10, 74, 35, 81.5] }], // Svalbard, including Bear Island
+  NL: [{ code: 'BQ', box: [-69, 11.9, -62.9, 17.7] }], // Bonaire, Sint Eustatius and Saba
+  NZ: [{ code: 'TK', box: [-173, -10, -171, -8] }], // Tokelau
+}
+
+type MultiPolygonGeometry = { type: 'MultiPolygon'; arcs: number[][][]; properties: { c: string } }
+
+function partCentroid(arcs: number[][]): [number, number] {
+  const f = feature(atlas, { type: 'Polygon', arcs } as never) as unknown as Feature<Polygon>
+  const ring = f.geometry.coordinates[0]!
+  let x = 0
+  let y = 0
+  for (const [lon, lat] of ring) {
+    x += lon!
+    y += lat!
+  }
+  return [x / ring.length, y / ring.length]
+}
+
+const geometries = atlas.objects.countries.geometries
+for (const [parent, territories] of Object.entries(TERRITORIES)) {
+  const g = geometries.find((x) => (x.properties as { c: string }).c === parent) as unknown as
+    | MultiPolygonGeometry
+    | undefined
+  if (g?.type !== 'MultiPolygon') throw new Error(`Expected ${parent} to be a MultiPolygon outline.`)
+  for (const { code, box } of territories) {
+    const [w, s, e, n] = box
+    const moved = g.arcs.filter((part) => {
+      const [lon, lat] = partCentroid(part)
+      return lon >= w && lon <= e && lat >= s && lat <= n
+    })
+    if (moved.length === 0) throw new Error(`No part of ${parent} matched ${code}; check TERRITORIES.`)
+    if (geometries.some((x) => (x.properties as { c: string }).c === code)) {
+      throw new Error(`${code} already has an outline of its own; remove it from TERRITORIES.`)
+    }
+    g.arcs = g.arcs.filter((part) => !moved.includes(part))
+    geometries.push({ type: 'MultiPolygon', arcs: moved, properties: { c: code } } as never)
+  }
+}
 
 const simplified = simplify(presimplify(atlas), quantile(presimplify(atlas), 0.45))
 const outlines = quantize(simplified, 1e5)

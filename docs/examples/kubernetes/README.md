@@ -26,7 +26,7 @@ Replace `travels.example.com`, `id.example.com` and the image tag, then:
 
 ```bash
 kubectl apply -f migrate-job.yaml
-kubectl wait --for=condition=complete job/pinmytravels-migrate-0-2-0
+kubectl wait --for=condition=complete job/pinmytravels-migrate-0-2-1
 kubectl apply -f deployment.yaml -f service.yaml -f ingress.yaml
 ```
 
