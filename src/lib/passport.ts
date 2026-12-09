@@ -43,6 +43,15 @@ export function tripLastDay(trip: StampTrip): string {
   return `${end.slice(0, 7)}-${String(last).padStart(2, '0')}`
 }
 
+/**
+ * The date a shared passport treats as today: yesterday in UTC. Every time
+ * zone's local date is at least that, so a trip only appears once it has
+ * ended wherever its traveller is: up to a day late, never early.
+ */
+export function sharedPassportToday(now = new Date()): string {
+  return new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+}
+
 /** Shared passports leave out trips that haven't finished: no "away right now". */
 export function tripCounts(trip: StampTrip, today: string, mode: PassportMode): boolean {
   return mode === 'owner' ? trip.startOn <= today : tripLastDay(trip) < today

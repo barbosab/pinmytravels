@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPassport, hashSeed, tripCounts, tripLastDay, type StampTrip } from './passport'
+import { buildPassport, hashSeed, sharedPassportToday, tripCounts, tripLastDay, type StampTrip } from './passport'
 
 const trip = (startOn: string, countries: string[], over: Partial<StampTrip> = {}): StampTrip => ({
   startOn,
@@ -30,6 +30,20 @@ describe('which trips count', () => {
     expect([underWay, thisMonth, today, future, past].map((t) => tripCounts(t, TODAY, 'public'))).toEqual([
       false, false, false, false, true,
     ])
+  })
+})
+
+describe('sharedPassportToday', () => {
+  it('is never later than the local date anywhere in the world', () => {
+    for (let hour = 0; hour < 48; hour++) {
+      const now = new Date(Date.UTC(2026, 11, 8, hour, 30))
+      const shared = sharedPassportToday(now)
+      for (let offset = -12; offset <= 14; offset++) {
+        const local = new Date(now.getTime() + offset * 3600_000).toISOString().slice(0, 10)
+        expect(shared <= local).toBe(true)
+      }
+    }
+    expect(sharedPassportToday(new Date('2026-12-08T03:00:00Z'))).toBe('2026-12-07')
   })
 })
 

@@ -1,13 +1,14 @@
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
-import type { PassportView } from '../../lib/passport'
+import { sharedPassportToday, type PassportView } from '../../lib/passport'
 import { requireUser } from '../auth'
 import { getDb } from '../db/client'
 import { getOwnPassport, getSharedPassport, setSharing } from '../passport/repository'
 
-/** Today on the server, in UTC. Good enough to decide which trips have ended. */
+/** Today on the server, in UTC. */
 const serverToday = () => new Date().toISOString().slice(0, 10)
+
 
 export const getOwnPassportFn = createServerFn({ method: 'GET' })
   .validator(z.object({ today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }))
@@ -28,5 +29,5 @@ export const getSharedPassportFn = createServerFn({ method: 'GET' })
   .validator(z.object({ token: z.string().max(64) }))
   .handler(async ({ data }): Promise<PassportView | null> => {
     setResponseHeader('X-Robots-Tag', 'noindex, nofollow')
-    return (await getSharedPassport(await getDb(), data.token, serverToday())) ?? null
+    return (await getSharedPassport(await getDb(), data.token, sharedPassportToday())) ?? null
   })
