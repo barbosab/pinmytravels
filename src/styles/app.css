@@ -178,3 +178,25 @@ body {
   border-radius: 2px 9px 0 0;
   box-shadow: -5px 0 0 -2px #e1d8bc, -9px 0 0 -4px #24443f, 0 5px 18px #213d3822;
 }
+
+/* Keep the map interactive around the selection, including above the phone sheet. */
+.country-panel {
+  position: fixed;
+  z-index: 30;
+  inset: auto 0 0;
+  max-height: 58dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  border-radius: 0.75rem 0.75rem 0 0;
+}
+
+@media (min-width: 48rem) {
+  .country-panel {
+    position: sticky;
+    inset: 0.75rem auto auto;
+    width: min(22rem, 52%);
+    max-height: min(100%, calc(100dvh - 1.5rem));
+    border-radius: 0.4rem;
+  }
+}
