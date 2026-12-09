@@ -57,6 +57,10 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
   const finder = useRef<HTMLDivElement>(null)
   const panelHeading = useRef<HTMLHeadingElement>(null)
   const focusPanel = useRef(false)
+  // Whether the open panel came from the finder. Closing it returns focus
+  // there only then: focusing a text box after a tap on the map would open
+  // a phone's keyboard.
+  const fromFinder = useRef(false)
   const selected = code ?? picked
   useEffect(() => {
     if (focusPanel.current) {
@@ -66,6 +70,7 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
   }, [selected])
 
   function findCountry(next: string) {
+    fromFinder.current = true
     if (next === selected) panelHeading.current?.focus()
     else focusPanel.current = true
     select(next)
@@ -106,7 +111,16 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
           </div>
         )}
         <div className="min-w-0">
-          <TravelMap statuses={summary.statuses} pins={summary.pins} selected={selected} onSelect={select} focus={focus} />
+          <TravelMap
+            statuses={summary.statuses}
+            pins={summary.pins}
+            selected={selected}
+            onSelect={(next) => {
+              fromFinder.current = false
+              select(next)
+            }}
+            focus={focus}
+          />
           <Legend home={Boolean(home)} />
         </div>
       </div>
@@ -126,7 +140,8 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
               headingRef={panelHeading}
               onClose={() => {
                 select(null)
-                finder.current?.querySelector('input')?.focus()
+                if (fromFinder.current) finder.current?.querySelector('input')?.focus()
+                fromFinder.current = false
               }}
             />
           )}

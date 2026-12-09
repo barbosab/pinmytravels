@@ -35,11 +35,14 @@ function SearchBox<T extends Option>({
   const [active, setActive] = useState(0)
   const [open, setOpen] = useState(false)
   const list = useRef<HTMLUListElement>(null)
-  const activeIndex = Math.min(active, results.length - 1)
+  // Never below 0: an arrow key pressed before results arrive must still
+  // leave the first result highlighted once they do.
+  const activeIndex = Math.max(0, Math.min(active, results.length - 1))
 
   function highlight(index: number) {
-    setActive(index)
-    list.current?.children[index]?.scrollIntoView({ block: 'nearest' })
+    const next = Math.max(0, index)
+    setActive(next)
+    list.current?.children[next]?.scrollIntoView({ block: 'nearest' })
   }
 
   function pick(option: T) {
