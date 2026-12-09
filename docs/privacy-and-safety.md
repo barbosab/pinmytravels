@@ -26,6 +26,13 @@ people on it. These rules apply to every change.
 - **No third-party requests.** Map data, fonts and scripts come from the app
   itself. Nobody else learns who visits or what they search for.
 - **Notes stay private.** They are never shown to anyone but their author.
+- **Free text is screened.** Trip titles, notes and wish notes are checked
+  (src/lib/text-screening.ts) for email addresses, links, phone numbers and
+  anything that looks like a document, booking or card number, and refused
+  with an explanation. The browser warns as you type; the server enforces it.
+- **Places come from a built-in list.** The server looks a chosen place up by
+  id and stores its own copy of the name and location; it never takes
+  coordinates from the browser.
 - **Nothing is public by default.** Any sharing is opt-in per person, uses an
   unguessable link, and never shows notes, current trips or future trips.
 - **No contact between users.** No messages, comments or follower lists: a

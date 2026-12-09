@@ -25,11 +25,58 @@ export interface InviteCodesTable {
   revoked_at: Date | null
 }
 
+/** Dates are 'YYYY-MM-DD' strings (client.ts turns off pg's Date parsing). */
+export interface TripsTable {
+  id: Generated<string>
+  user_id: string
+  title: string | null
+  start_on: string
+  end_on: string | null
+  /** 'month': only the year and month are known; dates hold the 1st. */
+  date_precision: 'day' | 'month'
+  /** Private: shown only to the trip's owner. */
+  notes: string | null
+  created_at: CreatedAt
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+export interface TripCountriesTable {
+  trip_id: string
+  country_code: string
+}
+
+export interface TripPlacesTable {
+  trip_id: string
+  place_id: number
+  name: string
+  country_code: string
+  latitude: number
+  longitude: number
+}
+
+export interface WishesTable {
+  id: Generated<string>
+  user_id: string
+  country_code: string
+  place_id: number | null
+  place_name: string | null
+  latitude: number | null
+  longitude: number | null
+  note: string | null
+  created_at: CreatedAt
+}
+
 export interface Database {
   users: UsersTable
   invite_codes: InviteCodesTable
+  trips: TripsTable
+  trip_countries: TripCountriesTable
+  trip_places: TripPlacesTable
+  wishes: WishesTable
 }
 
 export type User = Selectable<UsersTable>
 export type NewUser = Insertable<UsersTable>
 export type InviteCode = Selectable<InviteCodesTable>
+export type Trip = Selectable<TripsTable>
+export type Wish = Selectable<WishesTable>

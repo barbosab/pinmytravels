@@ -5,7 +5,9 @@
  */
 import type { Migration } from 'kysely/migration'
 import * as m0001 from './0001_users_and_invites'
+import * as m0002 from './0002_trips_and_wishes'
 
 export const migrations: Record<string, Migration> = {
   '0001_users_and_invites': m0001,
+  '0002_trips_and_wishes': m0002,
 }

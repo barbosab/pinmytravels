@@ -6,9 +6,9 @@ about each trip, and collect a passport stamp for every country you visit.
 Pin My Travels is a small, self-hostable web app. You run it with a Postgres
 database and sign people in through your own OpenID Connect provider.
 
-> **Status:** early. Version 0.1 has sign-in, sign-up with invite codes and
-> the admin invite page. The map, trip and wish lists, and the passport come in
-> the next releases.
+> **Status:** early. You can sign in (invite-only by default), add trips with
+> the countries and cities you visited, keep a wish list, and see it all on a
+> world map. The passport of stamps comes next.
 
 ## Privacy and safety by design
 
@@ -17,7 +17,12 @@ This is a place for places and dates, nothing more:
 - **No identity data.** There are no fields for real names, travel companions,
   addresses or document numbers. People pick a handle; the app asks the
   identity provider for nothing but a subject identifier.
-- **No third-party requests.** Map data and fonts are served by the app itself.
+- **No third-party requests.** Map outlines, place search and fonts are all
+  served by the app itself.
+- **Pins snap to cities.** Places come from a built-in list of cities and
+  towns, so nobody can drop a pin on a street address.
+- **Notes stay private** and are checked for contact details and document,
+  booking or card numbers before they're saved.
 - **Invite-only sign-up by default**, so an instance doesn't fill up with
   strangers.
 
@@ -29,7 +34,7 @@ app follows and that contributions must keep.
 The image is published for amd64 and arm64:
 
 ```bash
-docker pull ghcr.io/barbosab/pinmytravels:0.1.0
+docker pull ghcr.io/barbosab/pinmytravels:0.2.0
 ```
 
 You need Postgres 14 or later, an OpenID Connect provider and a reverse proxy
@@ -51,4 +56,7 @@ Sign in as `traveler@example.com` with password `password`.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Country outlines are from [Natural Earth](https://www.naturalearthdata.com/)
+(public domain); places are from [GeoNames](https://www.geonames.org/)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). See
+[src/data/README.md](src/data/README.md).
