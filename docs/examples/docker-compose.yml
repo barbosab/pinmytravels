@@ -3,7 +3,7 @@
 # file next to this one rather than in the file itself.
 services:
   app:
-    image: ghcr.io/barbosab/pinmytravels:1.0.0
+    image: ghcr.io/barbosab/pinmytravels:1.0.1
     restart: unless-stopped
     depends_on:
       db:
