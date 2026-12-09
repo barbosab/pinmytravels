@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { summarize } from './map-summary'
+import { countryVisits, summarize } from './map-summary'
 import type { TravelData } from './travel'
 
 const lisbon = { id: 2267057, name: 'Lisbon', countryCode: 'PT', latitude: 38.7, longitude: -9.1 }
@@ -63,5 +63,40 @@ describe('summarize', () => {
       pins: [],
       visitedCountries: [],
     })
+  })
+})
+
+describe('countryVisits', () => {
+  const today = '2026-12-08'
+
+  it('counts trips and finds the first and last started ones', () => {
+    const trips = [
+      trip('b', '2024-05-03', ['PT']),
+      trip('a', '2019-08-10', ['PT', 'ES']),
+      trip('c', '2030-04-01', ['PT']),
+      trip('d', '2022-01-01', ['JP']),
+    ]
+    const v = countryVisits(trips, 'PT', today)
+    expect(v.trips).toBe(3)
+    expect(v.first?.id).toBe('a')
+    expect(v.last?.id).toBe('b')
+    expect(v.next?.id).toBe('c')
+  })
+
+  it('counts a trip starting today as a visit', () => {
+    const v = countryVisits([trip('a', today, ['PT'])], 'PT', today)
+    expect(v.first?.id).toBe('a')
+    expect(v.last?.id).toBe('a')
+    expect(v.next).toBeNull()
+  })
+
+  it('has no visits when every trip is still to come', () => {
+    const v = countryVisits([trip('a', '2027-06-01', ['PT'])], 'PT', today)
+    expect(v).toMatchObject({ trips: 1, first: null, last: null })
+    expect(v.next?.id).toBe('a')
+  })
+
+  it('is empty for a country without trips', () => {
+    expect(countryVisits([trip('a', '2024-05-03', ['PT'])], 'JP', today)).toEqual({ trips: 0, first: null, last: null, next: null })
   })
 })
