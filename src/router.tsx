@@ -1,4 +1,5 @@
 import { createRouter } from '@tanstack/react-router'
+import { NotFound } from './components/Centered'
 import type { Viewer } from './lib/types'
 import { routeTree } from './routeTree.gen'
 
@@ -9,6 +10,8 @@ export function getRouter() {
     context: { authenticated: false, user: null } satisfies Viewer,
     defaultPreload: 'intent',
     scrollRestoration: true,
+    // For notFound() thrown by any route (a trip that doesn't exist, say).
+    defaultNotFoundComponent: NotFound,
   })
 }
 

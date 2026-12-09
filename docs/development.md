@@ -47,7 +47,18 @@ src/
     db/            Kysely client, schema types and migrations
     functions/     server functions the pages call
     invites/ signup/ users/
+    places/        the place list and its search (server only)
+    travel/        trips and wishes: validation and storage
+  data/            generated geographic data (src/data/README.md)
+scripts/           build-geodata.ts
 ```
+
+## Map and place data
+
+The country outlines, country names and place list are generated from npm
+packages by `npm run geodata` and committed (sources and licenses in
+[src/data/README.md](../src/data/README.md)). Rerun it after updating
+`world-atlas`, `i18n-iso-countries` or `all-the-cities`, and review the diff.
 
 ## Database changes
 

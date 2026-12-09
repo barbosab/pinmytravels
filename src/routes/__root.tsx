@@ -8,6 +8,7 @@ import {
   useRouteContext,
   type ErrorComponentProps,
 } from '@tanstack/react-router'
+import { Centered, NotFound } from '../components/Centered'
 import { Header } from '../components/Header'
 import type { Viewer } from '../lib/types'
 import { getViewerFn } from '../server/functions/viewer'
@@ -29,62 +30,64 @@ export const Route = createRootRouteWithContext<Viewer>()({
     ],
   }),
   beforeLoad: async (): Promise<Viewer> => getViewerFn(),
-  component: () => (
-    <Shell>
-      <Outlet />
-    </Shell>
-  ),
+  // The HTML document. Every page, error and "not found" renders inside it, so
+  // none of them may render <html> themselves.
+  shellComponent: Document,
+  component: Layout,
   errorComponent: ErrorPage,
-  notFoundComponent: () => (
-    <Shell>
-      <Centered title="Off the map">
-        <p>That page doesn't exist.</p>
-        <a href="/" className="mt-4 inline-block text-sea underline">Go home</a>
-      </Centered>
-    </Shell>
-  ),
+  notFoundComponent: NotFound,
 })
 
-function Shell({ children }: { children: ReactNode }) {
-  const viewer = useRouteContext({ from: '__root__' })
+function Document({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
         <HeadContent />
       </head>
       <body>
-        <Header viewer={viewer} />
-        <main className="mx-auto max-w-5xl px-5 py-10">{children}</main>
+        {children}
         <Scripts />
       </body>
     </html>
+  )
+}
+
+function Layout() {
+  const viewer = useRouteContext({ from: '__root__' })
+  return (
+    <>
+      <Header viewer={viewer} />
+      <main className="mx-auto max-w-5xl px-5 py-10">
+        <Outlet />
+      </main>
+      <footer className="mx-auto max-w-5xl px-5 pb-10 text-xs text-ink-soft">
+        Country outlines from{' '}
+        <a className="underline" href="https://www.naturalearthdata.com/">
+          Natural Earth
+        </a>
+        . Places from{' '}
+        <a className="underline" href="https://www.geonames.org/">
+          GeoNames
+        </a>
+        ,{' '}
+        <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">
+          CC BY 4.0
+        </a>
+        .
+      </footer>
+    </>
   )
 }
 
 function ErrorPage({ error }: ErrorComponentProps) {
   return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <main className="mx-auto max-w-5xl px-5 py-10">
-          <Centered title="Something went wrong">
-            <p className="text-ink-soft">{error instanceof Error ? error.message : 'Please try again.'}</p>
-            <a href="/" className="mt-4 inline-block text-sea underline">Go home</a>
-          </Centered>
-        </main>
-        <Scripts />
-      </body>
-    </html>
-  )
-}
-
-export function Centered({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="mx-auto max-w-md rounded-2xl border-2 border-dashed border-ink/20 bg-white/60 p-8 text-center">
-      <h1 className="stamp-title mb-3 text-xl text-stamp">{title}</h1>
-      {children}
-    </div>
+    <main className="mx-auto max-w-5xl px-5 py-10">
+      <Centered title="Something went wrong">
+        <p className="text-ink-soft">{error instanceof Error ? error.message : 'Please try again.'}</p>
+        <a href="/" className="mt-4 inline-block text-sea underline">
+          Go home
+        </a>
+      </Centered>
+    </main>
   )
 }

@@ -9,6 +9,12 @@ import { getConfig } from '../config/env'
 import { migrateToLatest } from './migrate'
 import type { Database } from './schema'
 
+// Return DATE columns as 'YYYY-MM-DD' strings. pg's default turns them into
+// Dates at local midnight, which shifts the day depending on the server's
+// time zone.
+const DATE_OID = 1082
+pg.types.setTypeParser(DATE_OID, (value) => value)
+
 export function createDb(databaseUrl: string): Kysely<Database> {
   return new Kysely<Database>({
     dialect: new PostgresDialect({

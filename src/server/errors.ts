@@ -36,3 +36,9 @@ export class ConflictError extends AppError {
     super('CONFLICT', message, 409)
   }
 }
+
+export class NotFoundError extends AppError {
+  constructor(message = 'Not found.') {
+    super('NOT_FOUND', message, 404)
+  }
+}
