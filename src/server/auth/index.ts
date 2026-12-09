@@ -105,7 +105,12 @@ export async function getViewer(): Promise<Viewer> {
   }
   return {
     authenticated: true,
-    user: { id: user.id, handle: user.handle, isAdmin: isAdminSubject(user.oidc_subject) },
+    user: {
+      id: user.id,
+      handle: user.handle,
+      isAdmin: isAdminSubject(user.oidc_subject),
+      homeCountry: user.home_country,
+    },
   }
 }
 

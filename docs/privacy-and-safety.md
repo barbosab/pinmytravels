@@ -9,6 +9,8 @@ people on it. These rules apply to every change.
 - Places (countries and cities from a built-in list) and dates.
 - Private notes about trips and wishes.
 - A handle the person chooses.
+- Optionally, a home country (a country, never a city or address). It colors
+  their own map and is never shown to anyone else.
 - The identity provider's issuer and subject (`sub`), to recognize them at sign-in.
 
 ## What it never stores or asks for
@@ -37,7 +39,9 @@ people on it. These rules apply to every change.
   and uses an unguessable link (128 random bits) that can be replaced or
   turned off at any time, which stops the old link at once. A shared passport
   shows the handle and the country and year of each trip that has ended:
-  never notes, titles, cities, exact dates, or trips under way or to come.
+  never notes, titles, cities, exact dates, the home country, or trips under
+  way or to come. Trips at home get no stamp, so the home country isn't
+  named there.
   Stamp designs are seeded from country, year and order, not the date, so
   they can't be worked back to one. Shared pages ask search engines not to
   index them and send no referrer.

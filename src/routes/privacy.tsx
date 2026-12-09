@@ -36,6 +36,7 @@ function PrivacyPage() {
           </li>
           <li>Your trips: countries, cities, dates, and an optional title and notes.</li>
           <li>Your wish list: countries and cities, with optional notes.</li>
+          <li>If you set one, your home country (just the country).</li>
           <li>If you share your passport, the secret part of its link.</li>
         </ul>
       </Section>
@@ -50,9 +51,10 @@ function PrivacyPage() {
 
       <Section title="Who can see what">
         <p>
-          Your trips, notes and wish list are visible only to you. There are no messages, comments or
+          Your trips, notes, wish list and home country are visible only to you. There are no messages, comments or
           followers. If you create a passport share link, anyone with it sees your handle and the country and
-          year of trips that have ended, never notes, cities, exact dates, or trips under way or still to come.
+          year of trips that have ended, never notes, cities, exact dates, your home country, or trips under way
+          or still to come. Trips at home get no stamp.
           You can replace the link or stop sharing at any time, and the old link stops working at once.
         </p>
         <p>

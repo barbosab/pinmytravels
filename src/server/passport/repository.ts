@@ -44,11 +44,11 @@ export async function getOwnPassport(
 ): Promise<{ passport: PassportView; shareToken: string | null }> {
   const row = await db
     .selectFrom('users')
-    .select('share_token')
+    .select(['share_token', 'home_country'])
     .where('id', '=', user.id)
     .executeTakeFirstOrThrow()
   return {
-    passport: buildPassport(user.handle, await stampTrips(db, user.id), today, 'owner'),
+    passport: buildPassport(user.handle, await stampTrips(db, user.id), today, 'owner', row.home_country),
     shareToken: row.share_token,
   }
 }
@@ -62,11 +62,11 @@ export async function getSharedPassport(
   if (!SHARE_TOKEN_PATTERN.test(token)) return undefined
   const user = await db
     .selectFrom('users')
-    .select(['id', 'handle'])
+    .select(['id', 'handle', 'home_country'])
     .where('share_token', '=', token)
     .executeTakeFirst()
   if (!user) return undefined
-  return buildPassport(user.handle, await stampTrips(db, user.id), today, 'public')
+  return buildPassport(user.handle, await stampTrips(db, user.id), today, 'public', user.home_country)
 }
 
 /** Turn sharing on with a new link (replacing any old one), or off. Returns the token. */

@@ -5,6 +5,10 @@
  * A shared passport shows countries and years only. Each stamp's look comes
  * from a seed built from the country, the year and its order within that
  * year, never the exact date, so the design can't be worked back to a date.
+ *
+ * Trips in the person's home country count toward their countries but get no
+ * stamp: nobody stamps your passport at home. The home country itself is never
+ * named on a passport.
  */
 import type { DatePrecision } from './dates'
 
@@ -78,6 +82,7 @@ export function buildPassport(
   trips: StampTrip[],
   today: string,
   mode: PassportMode,
+  homeCountry: string | null = null,
 ): PassportView {
   const counted = trips
     .filter((t) => tripCounts(t, today, mode))
@@ -88,6 +93,7 @@ export function buildPassport(
   for (const trip of counted) {
     const year = trip.startOn.slice(0, 4)
     for (const countryCode of [...trip.countries].sort()) {
+      if (countryCode === homeCountry) continue
       const k = `${countryCode}:${year}`
       const ordinal = perCountryYear.get(k) ?? 0
       perCountryYear.set(k, ordinal + 1)
@@ -103,7 +109,7 @@ export function buildPassport(
   return {
     handle,
     stamps,
-    countryCount: new Set(stamps.map((s) => s.countryCode)).size,
+    countryCount: new Set(counted.flatMap((t) => t.countries)).size,
     sinceYear: counted[0] ? Number(counted[0].startOn.slice(0, 4)) : null,
   }
 }

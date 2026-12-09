@@ -35,6 +35,28 @@ describe('summarize', () => {
     ])
   })
 
+  it('colors the home country but keeps its pins and its visited count', () => {
+    const chicago = { id: 4887398, name: 'Chicago', countryCode: 'US', latitude: 41.9, longitude: -87.6 }
+    const data: TravelData = {
+      trips: [trip('a', '2024-05-03', ['US'], [chicago]), trip('b', '2023-01-01', ['PT'], [lisbon])],
+      wishes: [{ id: 'w1', countryCode: 'US', place: null, note: null }],
+    }
+    const s = summarize(data, '2026-12-08', 'US')
+    expect(s.statuses).toEqual({ US: 'home', PT: 'visited' })
+    expect(s.visitedCountries).toEqual(['PT', 'US'])
+    expect(s.pins.map((p) => [p.name, p.kind]).sort()).toEqual([
+      ['Chicago', 'visited'],
+      ['Lisbon', 'visited'],
+    ])
+  })
+
+  it('colors home with no trips there, without counting it as visited', () => {
+    const s = summarize({ trips: [trip('a', '2030-01-01', ['US'])], wishes: [] }, '2026-12-08', 'US')
+    expect(s.statuses).toEqual({ US: 'home' })
+    expect(s.visitedCountries).toEqual([])
+    expect(s.pins).toEqual([])
+  })
+
   it('handles nothing at all', () => {
     expect(summarize({ trips: [], wishes: [] }, '2026-12-08')).toEqual({
       statuses: {},
