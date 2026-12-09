@@ -1,0 +1,28 @@
+# Services for local development: Postgres (on port 5433, leaving 5432 free
+# for other projects) and Dex, a small OIDC provider with two test users.
+# Start with `npm run dev:services`, then `npm run dev`.
+# Development only: the passwords and secrets here are public.
+name: pinmytravels-dev
+
+services:
+  postgres:
+    image: docker.io/library/postgres:18-alpine
+    environment:
+      POSTGRES_USER: pinmytravels
+      POSTGRES_PASSWORD: pinmytravels
+      POSTGRES_DB: pinmytravels
+    ports: ['127.0.0.1:5433:5432']
+    volumes: ['postgres:/var/lib/postgresql']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'pinmytravels']
+      interval: 2s
+      retries: 30
+
+  dex:
+    image: ghcr.io/dexidp/dex:v2.45.1
+    command: ['dex', 'serve', '/etc/dex/config.yaml']
+    ports: ['127.0.0.1:5556:5556']
+    volumes: ['./dex.yaml:/etc/dex/config.yaml:ro']
+
+volumes:
+  postgres:

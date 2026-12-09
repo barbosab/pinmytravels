@@ -1,0 +1,12 @@
+node_modules
+.output
+.nitro
+.tanstack
+.git
+.github
+.env
+.env.*
+docs
+dev
+coverage
+*.log

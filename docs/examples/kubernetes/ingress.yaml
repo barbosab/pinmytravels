@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pinmytravels
+  # Add your controller's and certificate issuer's annotations here.
+spec:
+  rules:
+    - host: travels.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: pinmytravels
+                port: { name: http }
+  tls:
+    - hosts: [travels.example.com]
+      secretName: pinmytravels-tls
