@@ -33,8 +33,16 @@ people on it. These rules apply to every change.
 - **Places come from a built-in list.** The server looks a chosen place up by
   id and stores its own copy of the name and location; it never takes
   coordinates from the browser.
-- **Nothing is public by default.** Any sharing is opt-in per person, uses an
-  unguessable link, and never shows notes, current trips or future trips.
+- **Nothing is public by default.** Sharing a passport is opt-in per person
+  and uses an unguessable link (128 random bits) that can be replaced or
+  turned off at any time, which stops the old link at once. A shared passport
+  shows the handle and the country and year of each trip that has ended:
+  never notes, titles, cities, exact dates, or trips under way or to come.
+  Stamp designs are seeded from country, year and order, not the date, so
+  they can't be worked back to one. Shared pages ask search engines not to
+  index them and send no referrer.
+- **The passport is a keepsake.** It carries no name, photo or document
+  number, and says on it that it is not a travel document.
 - **No contact between users.** No messages, comments or follower lists: a
   scam needs a way to reach people, and the app offers none.
 - **Invite-only sign-up by default.**

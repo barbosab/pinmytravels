@@ -10,6 +10,16 @@ export function Header({ viewer }: { viewer: Viewer }) {
           <span className="stamp-title text-base text-sea-deep">Pin My Travels</span>
         </Link>
         <nav className="flex items-center gap-4 text-sm">
+          {viewer.user && (
+            <>
+              <Link to="/" className="text-ink-soft hover:text-ink" activeOptions={{ exact: true }} activeProps={{ className: 'font-semibold text-ink' }}>
+                Map
+              </Link>
+              <Link to="/passport" className="text-ink-soft hover:text-ink" activeProps={{ className: 'font-semibold text-ink' }}>
+                Passport
+              </Link>
+            </>
+          )}
           {viewer.user?.isAdmin && (
             <Link to="/admin/invites" className="text-ink-soft hover:text-ink">
               Invites

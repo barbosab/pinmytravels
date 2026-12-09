@@ -49,6 +49,7 @@ src/
     invites/ signup/ users/
     places/        the place list and its search (server only)
     travel/        trips and wishes: validation and storage
+    passport/      passports and share links
   data/            generated geographic data (src/data/README.md)
 scripts/           build-geodata.ts
 ```

@@ -1,0 +1,100 @@
+/**
+ * The passport: one stamp per country per trip that has started (the owner's
+ * view) or ended (a shared passport). Shared by browser and server.
+ *
+ * A shared passport shows countries and years only. Each stamp's look comes
+ * from a seed built from the country, the year and its order within that
+ * year, never the exact date, so the design can't be worked back to a date.
+ */
+import type { DatePrecision } from './dates'
+
+export type PassportMode = 'owner' | 'public'
+
+export interface StampView {
+  key: string
+  countryCode: string
+  /** What the stamp says under the country: "3 MAY 2024", "MAY 2024" or, shared, "2024". */
+  dateLabel: string
+  seed: number
+}
+
+export interface PassportView {
+  handle: string
+  stamps: StampView[]
+  countryCount: number
+  sinceYear: number | null
+}
+
+export interface StampTrip {
+  startOn: string
+  endOn: string | null
+  precision: DatePrecision
+  countries: string[]
+}
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+
+/** The last day a trip could still be going on. */
+export function tripLastDay(trip: StampTrip): string {
+  const end = trip.endOn ?? trip.startOn
+  if (trip.precision === 'day') return end
+  const [y, m] = end.split('-').map(Number) as [number, number]
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return `${end.slice(0, 7)}-${String(last).padStart(2, '0')}`
+}
+
+/** Shared passports leave out trips that haven't finished: no "away right now". */
+export function tripCounts(trip: StampTrip, today: string, mode: PassportMode): boolean {
+  return mode === 'owner' ? trip.startOn <= today : tripLastDay(trip) < today
+}
+
+/** FNV-1a: a small, stable string hash. */
+export function hashSeed(text: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+function dateLabel(trip: StampTrip, mode: PassportMode): string {
+  const [y, m, d] = trip.startOn.split('-').map(Number) as [number, number, number]
+  if (mode === 'public') return String(y)
+  return trip.precision === 'month' ? `${MONTHS[m - 1]} ${y}` : `${d} ${MONTHS[m - 1]} ${y}`
+}
+
+export function buildPassport(
+  handle: string,
+  trips: StampTrip[],
+  today: string,
+  mode: PassportMode,
+): PassportView {
+  const counted = trips
+    .filter((t) => tripCounts(t, today, mode))
+    .sort((a, b) => a.startOn.localeCompare(b.startOn))
+
+  const perCountryYear = new Map<string, number>()
+  const stamps: StampView[] = []
+  for (const trip of counted) {
+    const year = trip.startOn.slice(0, 4)
+    for (const countryCode of [...trip.countries].sort()) {
+      const k = `${countryCode}:${year}`
+      const ordinal = perCountryYear.get(k) ?? 0
+      perCountryYear.set(k, ordinal + 1)
+      stamps.push({
+        key: String(stamps.length),
+        countryCode,
+        dateLabel: dateLabel(trip, mode),
+        seed: hashSeed(`${k}:${ordinal}`),
+      })
+    }
+  }
+
+  return {
+    handle,
+    stamps,
+    countryCount: new Set(stamps.map((s) => s.countryCode)).size,
+    sinceYear: counted[0] ? Number(counted[0].startOn.slice(0, 4)) : null,
+  }
+}
