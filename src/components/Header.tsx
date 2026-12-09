@@ -1,10 +1,12 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import type { Viewer } from '../lib/types'
 
 // Padding gives each link a finger-sized target without spreading them out.
 const navLink = 'px-2 py-2.5 text-ink-soft hover:text-ink'
 
 export function Header({ viewer }: { viewer: Viewer }) {
+  // A country's page (/countries/jp) is still the map.
+  const onMap = useLocation({ select: (l) => l.pathname === '/' || l.pathname.startsWith('/countries/') })
   return (
     <header className="border-b-2 border-dashed border-ink/15">
       {/*
@@ -20,7 +22,7 @@ export function Header({ viewer }: { viewer: Viewer }) {
         </Link>
         {viewer.user && (
           <nav className="order-last -mx-2 flex w-full min-w-0 items-center text-sm sm:order-none sm:mx-0 sm:ml-auto sm:w-auto">
-            <Link to="/" className={navLink} activeOptions={{ exact: true }} activeProps={{ className: 'font-semibold text-ink' }}>
+            <Link to="/" className={onMap ? `${navLink} font-semibold text-ink` : navLink} activeOptions={{ exact: true }}>
               Map
             </Link>
             <Link to="/passport" className={navLink} activeProps={{ className: 'font-semibold text-ink' }}>

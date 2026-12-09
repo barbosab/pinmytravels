@@ -8,8 +8,9 @@ database and sign people in through your own OpenID Connect provider.
 
 > **Status:** 1.0. Sign in with your own identity provider (invite-only by
 > default), add trips with the countries and cities you visited, keep a wish
-> list, see it all on a world map, and collect a passport of stamps you can
-> print or share with a link. Export or delete your data at any time.
+> list, see it all on a world map (zoom into any country you've been to), and
+> collect a passport of stamps you can print or share with a link. Export or
+> delete your data at any time.
 
 ## Privacy and safety by design
 
@@ -35,7 +36,7 @@ app follows and that contributions must keep.
 The image is published for amd64 and arm64:
 
 ```bash
-docker pull ghcr.io/barbosab/pinmytravels:1.1.0
+docker pull ghcr.io/barbosab/pinmytravels:1.2.0
 ```
 
 You need Postgres 14 or later, an OpenID Connect provider and a reverse proxy

@@ -9,12 +9,13 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as MapRouteImport } from './routes/_map'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as HealthzRouteImport } from './routes/healthz'
 import { Route as PassportRouteImport } from './routes/passport'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as MapIndexRouteImport } from './routes/_map/index'
 import { Route as AdminInvitesRouteImport } from './routes/admin/invites'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
@@ -24,10 +25,10 @@ import { Route as TripsTripIdRouteImport } from './routes/trips/$tripId'
 import { Route as TripsNewRouteImport } from './routes/trips/new'
 import { Route as WishesWishIdRouteImport } from './routes/wishes/$wishId'
 import { Route as WishesNewRouteImport } from './routes/wishes/new'
+import { Route as MapCountriesCodeRouteImport } from './routes/_map/countries.$code'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const MapRoute = MapRouteImport.update({
+  id: '/_map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountRoute = AccountRouteImport.update({
@@ -54,6 +55,11 @@ const SignupRoute = SignupRouteImport.update({
   id: '/signup',
   path: '/signup',
   getParentRoute: () => rootRouteImport,
+} as any)
+const MapIndexRoute = MapIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MapRoute,
 } as any)
 const AdminInvitesRoute = AdminInvitesRouteImport.update({
   id: '/admin/invites',
@@ -100,9 +106,14 @@ const WishesNewRoute = WishesNewRouteImport.update({
   path: '/wishes/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MapCountriesCodeRoute = MapCountriesCodeRouteImport.update({
+  id: '/countries/$code',
+  path: '/countries/$code',
+  getParentRoute: () => MapRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof MapIndexRoute
   '/account': typeof AccountRoute
   '/healthz': typeof HealthzRoute
   '/passport': typeof PassportRoute
@@ -117,9 +128,9 @@ export interface FileRoutesByFullPath {
   '/trips/new': typeof TripsNewRoute
   '/wishes/$wishId': typeof WishesWishIdRoute
   '/wishes/new': typeof WishesNewRoute
+  '/countries/$code': typeof MapCountriesCodeRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/healthz': typeof HealthzRoute
   '/passport': typeof PassportRoute
@@ -134,10 +145,12 @@ export interface FileRoutesByTo {
   '/trips/new': typeof TripsNewRoute
   '/wishes/$wishId': typeof WishesWishIdRoute
   '/wishes/new': typeof WishesNewRoute
+  '/': typeof MapIndexRoute
+  '/countries/$code': typeof MapCountriesCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_map': typeof MapRouteWithChildren
   '/account': typeof AccountRoute
   '/healthz': typeof HealthzRoute
   '/passport': typeof PassportRoute
@@ -152,6 +165,8 @@ export interface FileRoutesById {
   '/trips/new': typeof TripsNewRoute
   '/wishes/$wishId': typeof WishesWishIdRoute
   '/wishes/new': typeof WishesNewRoute
+  '/_map/': typeof MapIndexRoute
+  '/_map/countries/$code': typeof MapCountriesCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -171,9 +186,9 @@ export interface FileRouteTypes {
     | '/trips/new'
     | '/wishes/$wishId'
     | '/wishes/new'
+    | '/countries/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/account'
     | '/healthz'
     | '/passport'
@@ -188,9 +203,11 @@ export interface FileRouteTypes {
     | '/trips/new'
     | '/wishes/$wishId'
     | '/wishes/new'
+    | '/'
+    | '/countries/$code'
   id:
     | '__root__'
-    | '/'
+    | '/_map'
     | '/account'
     | '/healthz'
     | '/passport'
@@ -205,10 +222,12 @@ export interface FileRouteTypes {
     | '/trips/new'
     | '/wishes/$wishId'
     | '/wishes/new'
+    | '/_map/'
+    | '/_map/countries/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  MapRoute: typeof MapRouteWithChildren
   AccountRoute: typeof AccountRoute
   HealthzRoute: typeof HealthzRoute
   PassportRoute: typeof PassportRoute
@@ -227,11 +246,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
+    '/_map': {
+      id: '/_map'
+      path: ''
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof MapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account': {
@@ -268,6 +287,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/signup'
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_map/': {
+      id: '/_map/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof MapIndexRouteImport
+      parentRoute: typeof MapRoute
     }
     '/admin/invites': {
       id: '/admin/invites'
@@ -332,11 +358,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WishesNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_map/countries/$code': {
+      id: '/_map/countries/$code'
+      path: '/countries/$code'
+      fullPath: '/countries/$code'
+      preLoaderRoute: typeof MapCountriesCodeRouteImport
+      parentRoute: typeof MapRoute
+    }
   }
 }
 
+interface MapRouteChildren {
+  MapIndexRoute: typeof MapIndexRoute
+  MapCountriesCodeRoute: typeof MapCountriesCodeRoute
+}
+
+const MapRouteChildren: MapRouteChildren = {
+  MapIndexRoute: MapIndexRoute,
+  MapCountriesCodeRoute: MapCountriesCodeRoute,
+}
+
+const MapRouteWithChildren = MapRoute._addFileChildren(MapRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  MapRoute: MapRouteWithChildren,
   AccountRoute: AccountRoute,
   HealthzRoute: HealthzRoute,
   PassportRoute: PassportRoute,
