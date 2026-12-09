@@ -116,7 +116,9 @@ export function Chip({ children, onRemove }: { children: ReactNode; onRemove?: (
         <button
           type="button"
           onClick={onRemove}
-          className="ml-1 text-ink-soft hover:text-stamp"
+          // A 32px circle, pulled into the chip's padding so the chip stays
+          // the same size while the target is big enough for a finger.
+          className="-my-1 -mr-2 grid size-8 place-items-center rounded-full text-lg leading-none text-ink-soft hover:bg-paper-deep hover:text-stamp"
           aria-label="Remove"
         >
           ×
