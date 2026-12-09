@@ -1,0 +1,28 @@
+# Name the Job after the release so each upgrade runs it once.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: pinmytravels-migrate-0-1-0
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: migrate
+          image: ghcr.io/barbosab/pinmytravels:0.1.0
+          command: [node, .output/jobs/migrate.mjs]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: pinmytravels, key: DATABASE_URL }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }

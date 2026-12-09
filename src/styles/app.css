@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+
+/* No web fonts are fetched from other sites: the app makes no third-party requests. */
+@theme {
+  --font-sans: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-stamp: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --color-paper: #fbf6ec;
+  --color-paper-deep: #f3ead8;
+  --color-ink: #1f2a44;
+  --color-ink-soft: #55607a;
+  --color-sea: #2f7f8f;
+  --color-sea-deep: #1f5f6b;
+  --color-stamp: #c2493d;
+  --color-sun: #e8a33d;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+}
+
+.stamp-title {
+  font-family: var(--font-stamp);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

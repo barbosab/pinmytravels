@@ -1,0 +1,37 @@
+# Pin My Travels with its own Postgres. Put an HTTPS reverse proxy in front of
+# port 3000 and fill in the values marked CHANGE ME. Keep secrets in a .env
+# file next to this one rather than in the file itself.
+services:
+  app:
+    image: ghcr.io/barbosab/pinmytravels:0.1.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ['127.0.0.1:3000:3000']
+    environment:
+      PUBLIC_URL: https://travels.example.com # CHANGE ME
+      DATABASE_URL: postgres://pinmytravels:${POSTGRES_PASSWORD}@db:5432/pinmytravels
+      SESSION_SECRET: ${SESSION_SECRET} # openssl rand -hex 32
+      OIDC_ISSUER: https://id.example.com/ # CHANGE ME
+      OIDC_CLIENT_ID: pinmytravels # CHANGE ME
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+      SIGNUP_MODE: invite
+      ADMIN_SUBJECTS: '' # CHANGE ME after your first sign-in
+      MIGRATE_ON_START: 'true'
+
+  db:
+    image: docker.io/library/postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pinmytravels
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: pinmytravels
+    volumes: ['db:/var/lib/postgresql']
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'pinmytravels']
+      interval: 5s
+      retries: 20
+
+volumes:
+  db:
