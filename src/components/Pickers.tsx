@@ -65,6 +65,9 @@ function SearchBox<T extends Option>({
       const option = results[activeIndex]
       if (option) pick(option)
     } else if (e.key === 'Escape') {
+      // Closing the list uses up this Escape, so whatever is around the box
+      // (like an open panel) doesn't close too.
+      if (showList) e.preventDefault()
       setOpen(false)
     }
   }

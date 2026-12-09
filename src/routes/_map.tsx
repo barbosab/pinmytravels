@@ -88,9 +88,15 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
   }
 
   function closePanel() {
+    // Move focus only when it was in the panel (or nowhere, as after a click
+    // in Safari). An Escape typed elsewhere, like the search box, leaves it.
+    const active = document.activeElement
+    const inPanel = !active || active === document.body || panelHeading.current?.closest('section')?.contains(active)
     select(focus)
-    if (fromFinder.current) finder.current?.querySelector('input')?.focus()
-    else mapFrame.current?.querySelector('canvas')?.focus({ preventScroll: true })
+    if (inPanel) {
+      if (fromFinder.current) finder.current?.querySelector('input')?.focus()
+      else mapFrame.current?.querySelector('canvas')?.focus({ preventScroll: true })
+    }
     fromFinder.current = false
   }
 
@@ -210,8 +216,8 @@ function CountryPanel({
   const [expanded, setExpanded] = useState(false)
   useEffect(() => {
     function dismiss(event: KeyboardEvent) {
+      // A control that used the Escape itself (like the search list) prevents its default.
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
-      if (event.target instanceof Element && event.target.matches('[aria-expanded="true"][role="combobox"]')) return
       onClose()
     }
     window.addEventListener('keydown', dismiss)
