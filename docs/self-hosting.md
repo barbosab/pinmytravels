@@ -112,5 +112,18 @@ signs everyone out.
 ## Reverse proxy notes
 
 - Serve the app over HTTPS and set `PUBLIC_URL` to the `https://` address.
-  Session cookies are marked Secure when it is.
+  Session cookies are marked Secure when it is, and server calls from pages
+  on any other origin are refused.
+- Set `TRUST_PROXY=true` when your proxy sets `X-Forwarded-For` to the real
+  client address (most do: Traefik, nginx with `real_ip`, Caddy). Rate limits
+  then count per visitor instead of per proxy.
 - The app can live at the root of a host only, not under a path prefix.
+- The app sends its own security headers, including a Content-Security-Policy
+  that allows nothing but the app's own origin. If your proxy adds headers,
+  don't loosen these.
+
+## Running more than one instance
+
+The app keeps no state of its own besides Postgres, so you can run several
+copies behind a load balancer. Rate limits are counted in each copy's memory,
+so with N copies each limit is effectively N times higher.

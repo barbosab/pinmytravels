@@ -3,7 +3,7 @@
 # file next to this one rather than in the file itself.
 services:
   app:
-    image: ghcr.io/barbosab/pinmytravels:0.3.0
+    image: ghcr.io/barbosab/pinmytravels:1.0.0
     restart: unless-stopped
     depends_on:
       db:
@@ -19,6 +19,8 @@ services:
       SIGNUP_MODE: invite
       ADMIN_SUBJECTS: '' # CHANGE ME after your first sign-in
       MIGRATE_ON_START: 'true'
+      # Your reverse proxy sets X-Forwarded-For; see docs/configuration.md.
+      TRUST_PROXY: 'true'
 
   db:
     image: docker.io/library/postgres:18-alpine

@@ -73,7 +73,10 @@ function Layout() {
         <a className="underline" href="https://creativecommons.org/licenses/by/4.0/">
           CC BY 4.0
         </a>
-        .
+        .{' '}
+        <a className="underline" href="/privacy">
+          Privacy
+        </a>
       </footer>
     </>
   )
