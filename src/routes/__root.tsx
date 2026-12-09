@@ -56,11 +56,12 @@ function Layout() {
   const viewer = useRouteContext({ from: '__root__' })
   return (
     <>
+      <a href="#main-content" className="skip-link no-print">Skip to content</a>
       <Header viewer={viewer} />
-      <main className="mx-auto max-w-5xl px-5 py-10">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-5 py-7 sm:py-10">
         <Outlet />
       </main>
-      <footer className="mx-auto max-w-5xl px-5 pb-10 text-xs text-ink-soft">
+      <footer className="mx-auto max-w-6xl px-5 pb-10 text-xs text-ink-soft">
         Country outlines from{' '}
         <a className="underline" href="https://www.naturalearthdata.com/">
           Natural Earth
@@ -84,7 +85,7 @@ function Layout() {
 
 function ErrorPage({ error }: ErrorComponentProps) {
   return (
-    <main className="mx-auto max-w-5xl px-5 py-10">
+    <main className="mx-auto max-w-6xl px-5 py-10">
       <Centered title="Something went wrong">
         <p className="text-ink-soft">{error instanceof Error ? error.message : 'Please try again.'}</p>
         <a href="/" className="mt-4 inline-block text-sea underline">

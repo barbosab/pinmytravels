@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 
 export function Centered({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-md rounded-2xl border-2 border-dashed border-ink/20 bg-white/60 p-8 text-center">
-      <h1 className="stamp-title mb-3 text-xl text-stamp">{title}</h1>
+    <div className="mx-auto max-w-md border-y border-ink/30 py-8 text-center">
+      <h1 className="atlas-title mb-3">{title}</h1>
       {children}
     </div>
   )

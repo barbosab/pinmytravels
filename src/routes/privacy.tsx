@@ -20,7 +20,7 @@ function PrivacyPage() {
     <article className="mx-auto max-w-2xl space-y-8">
       <div>
         <p className="stamp-title text-sm text-stamp">Privacy</p>
-        <h1 className="mt-1 text-3xl font-bold">What this app keeps, and who sees it</h1>
+        <h1 className="mt-1 atlas-title">What this app keeps, and who sees it</h1>
         <p className="mt-2 text-ink-soft">
           Pin My Travels is built to hold places and dates, and as little else as possible. This page
           describes how the app works; whoever runs this site decides how it is hosted and backed up.

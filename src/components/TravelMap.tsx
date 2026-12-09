@@ -14,10 +14,10 @@ import { countryName } from '../lib/countries'
 import { countryBounds, unwrapAntimeridian } from '../lib/geo'
 import { STATUS_COLOR, type CountryStatus, type Pin, type PinKind } from '../lib/map-summary'
 
-const LAND = '#f4ecd8'
-const SEA = '#cfe3e6'
-const BORDER = '#b9ad94'
-const INK = '#1f2a44'
+const LAND = '#f5f1e6'
+const SEA = '#d5e4df'
+const BORDER = '#acae9e'
+const INK = '#192f37'
 const PIN_COLOR: Record<PinKind, string> = { visited: INK, upcoming: '#9a6213', wish: '#c2493d' }
 const WORLD = { center: [12, 28] as [number, number], zoom: 0.9 }
 /** How much of the rest of the world shows through while zoomed into one country. */
@@ -272,14 +272,14 @@ export function TravelMap({ statuses, pins, selected, onSelect, focus = null }: 
   }, [ready, focus])
 
   return (
-    <div className="relative h-[420px] overflow-hidden rounded-2xl border-2 border-ink/15 bg-[#cfe3e6] md:h-[480px]">
+    <div className="relative h-[clamp(17rem,52svh,31rem)] overflow-hidden border border-ink/20 bg-[#d5e4df]">
       {/* MapLibre's stylesheet makes this element position: relative, so size it
           directly rather than with absolute positioning. */}
       <div
         ref={container}
         className="h-full w-full"
         aria-label={focus ? `Map of your travels in ${countryName(focus)}` : 'World map of your travels'}
-        role="img"
+        role="region"
       />
       {!ready && !failed && (
         <p className="absolute inset-0 flex items-center justify-center text-sm text-ink-soft">Unfolding the map…</p>

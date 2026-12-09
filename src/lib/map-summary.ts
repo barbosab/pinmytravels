@@ -70,8 +70,8 @@ export const STATUS_LABEL: Record<CountryStatus, string> = {
 
 /** Map colors, also used by the legend. */
 export const STATUS_COLOR: Record<CountryStatus, string> = {
-  home: '#8f7cc0',
-  visited: '#2f8f9d',
-  upcoming: '#e8a33d',
-  wish: '#e9a99f',
+  home: '#9b8ba9',
+  visited: '#78a397',
+  upcoming: '#deb16b',
+  wish: '#d99786',
 }
