@@ -57,7 +57,9 @@ jobs:
           docker run -d --name db --network smoke \
             -e POSTGRES_USER=app -e POSTGRES_PASSWORD=app -e POSTGRES_DB=app \
             docker.io/library/postgres:18-alpine
-          for i in $(seq 1 30); do docker exec db pg_isready -U app && break; sleep 1; done
+          # Check over TCP: on first start the image runs a setup server on the
+          # Unix socket only, which pg_isready's default check would call ready.
+          for i in $(seq 1 30); do docker exec db pg_isready -h 127.0.0.1 -U app && break; sleep 1; done
           DB=postgres://app:app@db:5432/app
           docker run --rm --network smoke -e DATABASE_URL=$DB pinmytravels:ci node .output/jobs/migrate.mjs
           docker run --rm --network smoke -e DATABASE_URL=$DB pinmytravels:ci node .output/jobs/migrate.mjs | grep -q "up to date"
