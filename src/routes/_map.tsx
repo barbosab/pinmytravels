@@ -54,6 +54,7 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
   useEffect(() => {
     if (code) setPicked(code)
   }, [code])
+  const mapFrame = useRef<HTMLDivElement>(null)
   const finder = useRef<HTMLDivElement>(null)
   const panelHeading = useRef<HTMLHeadingElement>(null)
   const focusPanel = useRef(false)
@@ -61,7 +62,8 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
   // there only then: focusing a text box after a tap on the map would open
   // a phone's keyboard.
   const fromFinder = useRef(false)
-  const selected = code ?? picked
+  const selected = picked ?? code
+  const panelCountry = selected !== focus ? selected : null
   useEffect(() => {
     if (focusPanel.current) {
       panelHeading.current?.focus()
@@ -79,15 +81,23 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
   const empty = data.trips.length === 0 && data.wishes.length === 0
 
   function select(next: string | null) {
-    if (focus) {
-      if (next === focus) return
-      // Zoomed in: another country with trips switches to it, anything else goes back out.
-      if (next && tripCountries.has(next)) return void navigate({ to: '/countries/$code', params: { code: next } })
-      setPicked(next)
-      return void navigate({ to: '/' })
-    }
     setPicked(next)
-    if (code) void navigate({ to: '/' })
+    // A selection previews a country in the current camera position. Only
+    // "View trips" navigates into a country's map.
+    if (code && !focus) void navigate({ to: '/' })
+  }
+
+  function closePanel() {
+    // Move focus only when it was in the panel (or nowhere, as after a click
+    // in Safari). An Escape typed elsewhere, like the search box, leaves it.
+    const active = document.activeElement
+    const inPanel = !active || active === document.body || panelHeading.current?.closest('section')?.contains(active)
+    select(focus)
+    if (inPanel) {
+      if (fromFinder.current) finder.current?.querySelector('input')?.focus()
+      else mapFrame.current?.querySelector('canvas')?.focus({ preventScroll: true })
+    }
+    fromFinder.current = false
   }
 
   return (
@@ -111,16 +121,31 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
           </div>
         )}
         <div className="min-w-0">
-          <TravelMap
-            statuses={summary.statuses}
-            pins={summary.pins}
-            selected={selected}
-            onSelect={(next) => {
-              fromFinder.current = false
-              select(next)
-            }}
-            focus={focus}
-          />
+          <div ref={mapFrame} className="relative">
+            <TravelMap
+              statuses={summary.statuses}
+              pins={summary.pins}
+              selected={selected}
+              onSelect={(next) => {
+                fromFinder.current = false
+                select(next)
+              }}
+              focus={focus}
+            />
+            {panelCountry && (
+              <div className="pointer-events-none md:absolute md:inset-3">
+                <CountryPanel
+                  key={panelCountry}
+                  code={panelCountry}
+                  status={summary.statuses[panelCountry]}
+                  data={data}
+                  today={today}
+                  headingRef={panelHeading}
+                  onClose={closePanel}
+                />
+              </div>
+            )}
+          </div>
           <Legend home={Boolean(home)} />
         </div>
       </div>
@@ -130,22 +155,6 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
           <div ref={finder} className="max-w-md">
             <CountrySearch label="Find a country on the map" onPick={findCountry} />
           </div>
-          {selected && (
-            <CountryPanel
-              key={selected}
-              code={selected}
-              status={summary.statuses[selected]}
-              data={data}
-              today={today}
-              headingRef={panelHeading}
-              onClose={() => {
-                select(null)
-                if (fromFinder.current) finder.current?.querySelector('input')?.focus()
-                fromFinder.current = false
-              }}
-            />
-          )}
-
           {empty ? (
             <div className="border-t border-ink/25 py-5">
               <p className="stamp-title text-sm text-stamp">Blank map</p>
@@ -204,6 +213,17 @@ function CountryPanel({
   const [busy, setBusy] = useState(false)
   const countryWish = data.wishes.find((w) => w.countryCode === code && !w.place)
 
+  const [expanded, setExpanded] = useState(false)
+  useEffect(() => {
+    function dismiss(event: KeyboardEvent) {
+      // A control that used the Escape itself (like the search list) prevents its default.
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+      onClose()
+    }
+    window.addEventListener('keydown', dismiss)
+    return () => window.removeEventListener('keydown', dismiss)
+  }, [onClose])
+
   async function toggleWish() {
     setBusy(true)
     setError(null)
@@ -218,67 +238,64 @@ function CountryPanel({
     }
   }
 
+  const addTrip = (
+    <Link to="/trips/new" search={{ country: code }} className={trips.length ? 'atlas-secondary' : 'atlas-primary'}>
+      Add a trip here
+    </Link>
+  )
+  const wishAction = (status !== 'home' || countryWish) && (
+    <button type="button" disabled={busy} onClick={toggleWish} className="min-h-11 text-sm text-sea-deep underline underline-offset-4">
+      {busy ? 'Updating…' : countryWish ? 'Remove from wish list' : 'Add to wish list'}
+    </button>
+  )
+
   return (
-    <div className="border-l-2 border-sea bg-paper-deep/65 p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 ref={headingRef} tabIndex={-1} className="font-display text-2xl">
-            <span aria-hidden className="mr-2">
-              {countryFlag(code)}
-            </span>
+    <section aria-labelledby="selected-country" className="country-panel pointer-events-auto border border-ink/20 bg-paper p-4 shadow-lg">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 id="selected-country" ref={headingRef} tabIndex={-1} className="font-display text-2xl leading-tight [overflow-wrap:anywhere]">
+            <span aria-hidden className="mr-2">{countryFlag(code)}</span>
             {countryName(code)}
           </h2>
-          <p className="text-sm text-ink-soft">
+          <p className="mt-1 text-sm text-ink-soft">
             {status ? STATUS_LABEL[status] : 'Not on your map yet'}
-            {status === 'home' && (trips.length ? ` · ${count(trips.length, 'trip', 'trips')} at home` : ' · Add trips to cities here too')}
+            {trips.length > 0 && ` · ${count(trips.length, 'trip', 'trips')}`}
+            {status === 'home' && !trips.length && ' · Add trips to cities here too'}
           </p>
         </div>
-        <button onClick={onClose} className="grid size-11 shrink-0 place-items-center text-2xl text-ink-soft hover:bg-paper" aria-label="Close country details">
+        <button type="button" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded text-2xl text-ink-soft hover:bg-paper-deep" aria-label="Close country details">
           ×
         </button>
       </div>
-      {trips.length > 0 && (
-        <ul className="mt-3 space-y-1 text-sm">
-          {trips.map((t) => (
-            <li key={t.id}>
-              <Link to="/trips/$tripId" params={{ tripId: t.id }} className="text-sea-deep underline">
-                {t.title || formatTripDates(t.startOn, t.endOn, t.precision)}
-              </Link>
-              {t.title && <span className="text-ink-soft"> · {formatTripDates(t.startOn, t.endOn, t.precision)}</span>}
-              {isUpcoming(t.startOn, today) && <span className="ml-2 text-xs text-[#9a6213]">upcoming</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="mt-4 flex flex-wrap gap-2 text-sm">
-        {trips.length > 0 && (
-          <Link
-            to="/countries/$code"
-            params={{ code }}
-            className="rounded-full bg-ink px-4 py-1.5 font-semibold text-white hover:bg-ink/85"
-          >
-            Zoom in
-          </Link>
-        )}
-        <Link
-          to="/trips/new"
-          search={{ country: code }}
-          className={
-            trips.length > 0
-              ? 'rounded-full border border-ink/20 bg-white px-4 py-1.5 hover:bg-paper-deep'
-              : 'rounded-full bg-sea px-4 py-1.5 font-semibold text-white hover:bg-sea-deep'
-          }
-        >
-          Add a trip here
-        </Link>
-        {(status !== 'home' || countryWish) && (
-          <button disabled={busy} onClick={toggleWish} className="rounded-full border border-ink/20 bg-white px-4 py-1.5 hover:bg-paper-deep">
-            {busy ? 'Updating…' : countryWish ? 'Remove from wish list' : 'Add to wish list'}
-          </button>
-        )}
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+        {trips.length ? (
+          <>
+            <Link to="/countries/$code" params={{ code }} className="atlas-primary">View trips</Link>
+            <button type="button" aria-expanded={expanded} aria-controls="country-trip-list" onClick={() => setExpanded(!expanded)}
+              className="min-h-11 text-sm font-semibold text-sea-deep">
+              {expanded ? 'Hide details' : 'Show details'} <span aria-hidden>{expanded ? '▴' : '▾'}</span>
+            </button>
+          </>
+        ) : <>{addTrip}{wishAction}</>}
       </div>
+      {trips.length > 0 && (
+        <div id="country-trip-list" hidden={!expanded} className="mt-3 border-t border-ink/20 pt-2">
+          <ul className="divide-y divide-ink/10 text-sm">
+            {newestFirst(trips, today).map((t) => (
+              <li key={t.id} className="py-2 [overflow-wrap:anywhere]">
+                <Link to="/trips/$tripId" params={{ tripId: t.id }} className="text-sea-deep underline">
+                  {t.title || formatTripDates(t.startOn, t.endOn, t.precision)}
+                </Link>
+                {t.title && <span className="text-ink-soft"> · {formatTripDates(t.startOn, t.endOn, t.precision)}</span>}
+                {isUpcoming(t.startOn, today) && <span className="ml-2 text-xs text-[#9a6213]">upcoming</span>}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">{addTrip}{wishAction}</div>
+        </div>
+      )}
       {error && <p role="alert" className="mt-2 text-sm text-stamp">{error}</p>}
-    </div>
+    </section>
   )
 }
 
