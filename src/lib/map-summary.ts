@@ -7,7 +7,7 @@
  * has started still counts the home country as visited.
  */
 import { isUpcoming } from './dates'
-import type { TravelData } from './travel'
+import type { TravelData, TripView } from './travel'
 
 export type PinKind = 'visited' | 'upcoming' | 'wish'
 export type CountryStatus = 'home' | PinKind
@@ -59,6 +59,27 @@ export function summarize(data: TravelData, today: string, homeCountry: string |
 
   const visitedCountries = [...visited].sort()
   return { statuses, pins: [...pins.values()], visitedCountries }
+}
+
+export interface CountryVisits {
+  trips: number
+  /** The earliest and latest trips there that have started; null until one has. */
+  first: TripView | null
+  last: TripView | null
+  /** The soonest trip there that hasn't started yet. */
+  next: TripView | null
+}
+
+/** How many trips include a country, and when they were. */
+export function countryVisits(trips: TripView[], code: string, today: string): CountryVisits {
+  const here = trips.filter((t) => t.countries.includes(code)).sort((a, b) => a.startOn.localeCompare(b.startOn))
+  const started = here.filter((t) => !isUpcoming(t.startOn, today))
+  return {
+    trips: here.length,
+    first: started[0] ?? null,
+    last: started.at(-1) ?? null,
+    next: here.find((t) => isUpcoming(t.startOn, today)) ?? null,
+  }
 }
 
 export const STATUS_LABEL: Record<CountryStatus, string> = {

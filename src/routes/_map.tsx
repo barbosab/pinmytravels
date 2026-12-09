@@ -7,7 +7,7 @@ import { CountryLabel, CountrySearch } from '../components/Pickers'
 import { TravelMap } from '../components/TravelMap'
 import { countryFlag, countryName } from '../lib/countries'
 import { formatTripDates, isUpcoming, localToday } from '../lib/dates'
-import { STATUS_COLOR, STATUS_LABEL, summarize, type CountryStatus } from '../lib/map-summary'
+import { STATUS_COLOR, STATUS_LABEL, countryVisits, summarize, type CountryStatus } from '../lib/map-summary'
 import type { TravelData, TripView, WishView } from '../lib/travel'
 import { createWishFn, deleteWishFn, getTravelFn } from '../server/functions/travel'
 
@@ -209,11 +209,10 @@ function CountryPanel({
 }) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
-  const trips = data.trips.filter((t) => t.countries.includes(code))
+  const visits = countryVisits(data.trips, code, today)
   const [busy, setBusy] = useState(false)
   const countryWish = data.wishes.find((w) => w.countryCode === code && !w.place)
 
-  const [expanded, setExpanded] = useState(false)
   useEffect(() => {
     function dismiss(event: KeyboardEvent) {
       // A control that used the Escape itself (like the search list) prevents its default.
@@ -238,16 +237,8 @@ function CountryPanel({
     }
   }
 
-  const addTrip = (
-    <Link to="/trips/new" search={{ country: code }} className={trips.length ? 'atlas-secondary' : 'atlas-primary'}>
-      Add a trip here
-    </Link>
-  )
-  const wishAction = (status !== 'home' || countryWish) && (
-    <button type="button" disabled={busy} onClick={toggleWish} className="min-h-11 text-sm text-sea-deep underline underline-offset-4">
-      {busy ? 'Updating…' : countryWish ? 'Remove from wish list' : 'Add to wish list'}
-    </button>
-  )
+  const when = (t: TripView) => formatTripDates(t.startOn, null, t.precision)
+  const { first, last, next } = visits
 
   return (
     <section aria-labelledby="selected-country" className="country-panel pointer-events-auto border border-ink/20 bg-paper p-4 shadow-lg">
@@ -259,39 +250,49 @@ function CountryPanel({
           </h2>
           <p className="mt-1 text-sm text-ink-soft">
             {status ? STATUS_LABEL[status] : 'Not on your map yet'}
-            {trips.length > 0 && ` · ${count(trips.length, 'trip', 'trips')}`}
-            {status === 'home' && !trips.length && ' · Add trips to cities here too'}
+            {status === 'home' && !visits.trips && ' · Add trips to cities here too'}
           </p>
         </div>
         <button type="button" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded text-2xl text-ink-soft hover:bg-paper-deep" aria-label="Close country details">
           ×
         </button>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-        {trips.length ? (
-          <>
+      {visits.trips > 0 ? (
+        <>
+          <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+            <dt className="text-ink-soft">Trips</dt>
+            <dd>{visits.trips}</dd>
+            {first && last && first !== last ? (
+              <>
+                <dt className="text-ink-soft">First visit</dt>
+                <dd>{when(first)}</dd>
+                <dt className="text-ink-soft">Last visit</dt>
+                <dd>{when(last)}</dd>
+              </>
+            ) : first ? (
+              <>
+                <dt className="text-ink-soft">Visited</dt>
+                <dd>{when(first)}</dd>
+              </>
+            ) : next ? (
+              <>
+                <dt className="text-ink-soft">Next trip</dt>
+                <dd>{when(next)}</dd>
+              </>
+            ) : null}
+          </dl>
+          <div className="mt-3">
             <Link to="/countries/$code" params={{ code }} className="atlas-primary">View trips</Link>
-            <button type="button" aria-expanded={expanded} aria-controls="country-trip-list" onClick={() => setExpanded(!expanded)}
-              className="min-h-11 text-sm font-semibold text-sea-deep">
-              {expanded ? 'Hide details' : 'Show details'} <span aria-hidden>{expanded ? '▴' : '▾'}</span>
+          </div>
+        </>
+      ) : (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Link to="/trips/new" search={{ country: code }} className="atlas-primary">Add a trip here</Link>
+          {(status !== 'home' || countryWish) && (
+            <button type="button" disabled={busy} onClick={toggleWish} className="min-h-11 text-sm text-sea-deep underline underline-offset-4">
+              {busy ? 'Updating…' : countryWish ? 'Remove from wish list' : 'Add to wish list'}
             </button>
-          </>
-        ) : <>{addTrip}{wishAction}</>}
-      </div>
-      {trips.length > 0 && (
-        <div id="country-trip-list" hidden={!expanded} className="mt-3 border-t border-ink/20 pt-2">
-          <ul className="divide-y divide-ink/10 text-sm">
-            {newestFirst(trips, today).map((t) => (
-              <li key={t.id} className="py-2 [overflow-wrap:anywhere]">
-                <Link to="/trips/$tripId" params={{ tripId: t.id }} className="text-sea-deep underline">
-                  {t.title || formatTripDates(t.startOn, t.endOn, t.precision)}
-                </Link>
-                {t.title && <span className="text-ink-soft"> · {formatTripDates(t.startOn, t.endOn, t.precision)}</span>}
-                {isUpcoming(t.startOn, today) && <span className="ml-2 text-xs text-[#9a6213]">upcoming</span>}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">{addTrip}{wishAction}</div>
+          )}
         </div>
       )}
       {error && <p role="alert" className="mt-2 text-sm text-stamp">{error}</p>}
