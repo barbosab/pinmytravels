@@ -11,7 +11,7 @@ import countriesUrl from '../data/countries.topo.json?url'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import countryPoints from '../data/country-points.json'
 import { countryName } from '../lib/countries'
-import { unwrapAntimeridian } from '../lib/geo'
+import { countryBounds, unwrapAntimeridian } from '../lib/geo'
 import { STATUS_COLOR, type CountryStatus, type Pin, type PinKind } from '../lib/map-summary'
 
 const LAND = '#f4ecd8'
@@ -19,12 +19,22 @@ const SEA = '#cfe3e6'
 const BORDER = '#b9ad94'
 const INK = '#1f2a44'
 const PIN_COLOR: Record<PinKind, string> = { visited: INK, upcoming: '#9a6213', wish: '#c2493d' }
+const WORLD = { center: [12, 28] as [number, number], zoom: 0.9 }
+/** How much of the rest of the world shows through while zoomed into one country. */
+const DIMMED = 0.35
 
 interface Props {
   statuses: Record<string, CountryStatus>
   pins: Pin[]
   selected: string | null
   onSelect: (code: string | null) => void
+  /** Zoom into this country, dimming the rest; null for the whole world. */
+  focus?: string | null
+}
+
+/** Full strength for the focused country, dimmed elsewhere; everything full without one. */
+function focusOpacity(focus: string | null): ExpressionSpecification | number {
+  return focus ? ['case', ['==', ['get', 'c'], focus], 1, DIMMED] : 1
 }
 
 function fillColor(statuses: Record<string, CountryStatus>): ExpressionSpecification | string {
@@ -62,11 +72,15 @@ function pinFeatures(pins: Pin[]): FeatureCollection<Point> {
   }
 }
 
-export function TravelMap({ statuses, pins, selected, onSelect }: Props) {
+export function TravelMap({ statuses, pins, selected, onSelect, focus = null }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
+  const outlinesRef = useRef<FeatureCollection | null>(null)
+  const pinsRef = useRef(pins)
+  pinsRef.current = pins
+  const zoomedRef = useRef(false)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -84,6 +98,7 @@ export function TravelMap({ statuses, pins, selected, onSelect }: Props) {
       if (cancelled || !container.current) return
       maplibregl.setWorkerUrl(maplibreWorkerUrl)
       const outlines = unwrapAntimeridian(feature(topo, topo.objects.countries) as unknown as FeatureCollection)
+      outlinesRef.current = outlines
 
       const m = new maplibregl.Map({
         container: container.current,
@@ -141,8 +156,8 @@ export function TravelMap({ statuses, pins, selected, onSelect }: Props) {
             },
           ],
         },
-        center: [12, 28],
-        zoom: 0.9,
+        center: WORLD.center,
+        zoom: WORLD.zoom,
         minZoom: 0.5,
         maxZoom: 8,
         renderWorldCopies: false,
@@ -170,7 +185,15 @@ export function TravelMap({ statuses, pins, selected, onSelect }: Props) {
       })
       m.on('click', (e) => {
         const hit = m.queryRenderedFeatures(e.point, { layers: ['pins', 'small-countries', 'country-fill'] })
-        const code = (hit[0]?.properties?.c as string) || null
+        const f = hit[0]
+        const code = (f?.properties?.c as string) || null
+        // Touch screens have no hover: a tap on a pin names it.
+        if (f?.layer.id === 'pins' && f.geometry.type === 'Point') {
+          popup!
+            .setLngLat(f.geometry.coordinates as [number, number])
+            .setText(`${f.properties.name as string}, ${countryName(code ?? '')}`)
+            .addTo(m)
+        }
         onSelectRef.current(code)
       })
       for (const layer of ['pins', 'small-countries'] as const) {
@@ -222,11 +245,42 @@ export function TravelMap({ statuses, pins, selected, onSelect }: Props) {
     map.setFilter('country-selected', ['==', ['get', 'c'], selected ?? '-'])
   }, [ready, selected])
 
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    map.setPaintProperty('country-fill', 'fill-opacity', focusOpacity(focus))
+    map.setPaintProperty('small-countries', 'circle-opacity', focusOpacity(focus))
+    map.setPaintProperty('pins', 'circle-opacity', focusOpacity(focus))
+    map.setPaintProperty('pins', 'circle-stroke-opacity', focusOpacity(focus))
+
+    if (!focus) {
+      // Back out to the world, but only if we zoomed in: leave the reader's own panning alone.
+      if (zoomedRef.current) map.easeTo({ ...WORLD, duration: 700 })
+      zoomedRef.current = false
+      return
+    }
+    const points = pinsRef.current
+      .filter((p) => p.countryCode === focus)
+      .map((p): [number, number] => [p.longitude, p.latitude])
+    const small = (countryPoints as unknown as Record<string, [number, number]>)[focus]
+    if (small) points.push(small)
+    const bounds = outlinesRef.current && countryBounds(outlinesRef.current, focus, points)
+    if (!bounds) return
+    const narrow = map.getContainer().clientWidth < 640
+    map.fitBounds(bounds, { padding: narrow ? 24 : 48, maxZoom: 6, duration: 900 })
+    zoomedRef.current = true
+  }, [ready, focus])
+
   return (
     <div className="relative h-[420px] overflow-hidden rounded-2xl border-2 border-ink/15 bg-[#cfe3e6] md:h-[480px]">
       {/* MapLibre's stylesheet makes this element position: relative, so size it
           directly rather than with absolute positioning. */}
-      <div ref={container} className="h-full w-full" aria-label="World map of your travels" role="img" />
+      <div
+        ref={container}
+        className="h-full w-full"
+        aria-label={focus ? `Map of your travels in ${countryName(focus)}` : 'World map of your travels'}
+        role="img"
+      />
       {!ready && !failed && (
         <p className="absolute inset-0 flex items-center justify-center text-sm text-ink-soft">Unfolding the map…</p>
       )}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import { Link, createFileRoute, redirect, useNavigate, useParams, useRouter } from '@tanstack/react-router'
 import maplibreCss from 'maplibre-gl/dist/maplibre-gl.css?url'
 import { CountryLabel } from '../components/Pickers'
 import { TravelMap } from '../components/TravelMap'
@@ -9,7 +9,7 @@ import { STATUS_COLOR, STATUS_LABEL, summarize, type CountryStatus } from '../li
 import type { TravelData, TripView, WishView } from '../lib/travel'
 import { createWishFn, deleteWishFn, getTravelFn } from '../server/functions/travel'
 
-export const Route = createFileRoute('/')({
+export const Route = createFileRoute('/_map')({
   beforeLoad: ({ context }) => {
     // Signed in with the provider but no account yet: finish signing up.
     if (context.authenticated && !context.user) throw redirect({ to: '/signup' })
@@ -38,10 +38,51 @@ function useToday(serverToday: string): string {
 function Dashboard({ data, serverToday }: { data: TravelData; serverToday: string }) {
   const { user } = Route.useRouteContext()
   const today = useToday(serverToday)
+  const navigate = useNavigate()
   const home = user?.homeCountry ?? null
   const summary = useMemo(() => summarize(data, today, home), [data, today, home])
-  const [selected, setSelected] = useState<string | null>(null)
+  const tripCountries = useMemo(() => new Set(data.trips.flatMap((t) => t.countries)), [data.trips])
+  // On /countries/<code>, the country in the address. It zooms in only when
+  // there are trips there to see; otherwise its page is the world map with
+  // the country picked.
+  const code = (useParams({ strict: false }) as { code?: string }).code ?? null
+  const focus = code && tripCountries.has(code) ? code : null
+  const [picked, setPicked] = useState<string | null>(null)
+  // Coming back out to the world keeps the country picked.
+  useEffect(() => {
+    if (code) setPicked(code)
+  }, [code])
+  const selected = code ?? picked
   const empty = data.trips.length === 0 && data.wishes.length === 0
+
+  function select(next: string | null) {
+    if (focus) {
+      if (next === focus) return
+      // Zoomed in: another country with trips switches to it, anything else goes back out.
+      if (next && tripCountries.has(next)) return void navigate({ to: '/countries/$code', params: { code: next } })
+      setPicked(next)
+      return void navigate({ to: '/' })
+    }
+    setPicked(next)
+    if (code) void navigate({ to: '/' })
+  }
+
+  const map = (
+    <>
+      <TravelMap statuses={summary.statuses} pins={summary.pins} selected={selected} onSelect={select} focus={focus} />
+      <Legend home={Boolean(home)} />
+    </>
+  )
+
+  if (focus) {
+    return (
+      <section className="space-y-6">
+        <CountryHeader code={focus} status={summary.statuses[focus]} data={data} />
+        {map}
+        <CountryTrips code={focus} data={data} today={today} />
+      </section>
+    )
+  }
 
   return (
     <section className="space-y-6">
@@ -63,8 +104,7 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
         </div>
       </div>
 
-      <TravelMap statuses={summary.statuses} pins={summary.pins} selected={selected} onSelect={setSelected} />
-      <Legend home={Boolean(home)} />
+      {map}
 
       {selected && (
         <CountryPanel
@@ -72,7 +112,7 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
           status={summary.statuses[selected]}
           data={data}
           today={today}
-          onClose={() => setSelected(null)}
+          onClose={() => select(null)}
         />
       )}
 
@@ -173,10 +213,23 @@ function CountryPanel({
         </ul>
       )}
       <div className="mt-4 flex flex-wrap gap-2 text-sm">
+        {trips.length > 0 && (
+          <Link
+            to="/countries/$code"
+            params={{ code }}
+            className="rounded-full bg-ink px-4 py-1.5 font-semibold text-white hover:bg-ink/85"
+          >
+            Zoom in
+          </Link>
+        )}
         <Link
           to="/trips/new"
           search={{ country: code }}
-          className="rounded-full bg-sea px-4 py-1.5 font-semibold text-white hover:bg-sea-deep"
+          className={
+            trips.length > 0
+              ? 'rounded-full border border-ink/20 bg-white px-4 py-1.5 hover:bg-paper-deep'
+              : 'rounded-full bg-sea px-4 py-1.5 font-semibold text-white hover:bg-sea-deep'
+          }
         >
           Add a trip here
         </Link>
@@ -192,40 +245,14 @@ function CountryPanel({
 }
 
 function TripList({ trips, today }: { trips: TripView[]; today: string }) {
-  const upcoming = trips.filter((t) => isUpcoming(t.startOn, today)).reverse()
-  const past = trips.filter((t) => !isUpcoming(t.startOn, today))
   return (
     <div className="space-y-3">
       <h2 className="stamp-title text-sm text-stamp">Trips</h2>
       {trips.length === 0 && <p className="text-sm text-ink-soft">No trips yet.</p>}
       <ul className="space-y-3">
-        {[...upcoming, ...past].map((t) => (
+        {newestFirst(trips, today).map((t) => (
           <li key={t.id}>
-            <Link
-              to="/trips/$tripId"
-              params={{ tripId: t.id }}
-              className="block rounded-xl border border-ink/15 bg-white/80 p-4 hover:border-sea"
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="font-semibold">
-                  {t.title || t.countries.map(countryName).join(', ')}
-                </span>
-                <span className="shrink-0 text-sm text-ink-soft">
-                  {formatTripDates(t.startOn, t.endOn, t.precision)}
-                </span>
-              </div>
-              <p className="mt-1 text-sm">
-                <span aria-hidden>{t.countries.map(countryFlag).join(' ')}</span>
-                {t.places.length > 0 && (
-                  <span className="ml-2 text-ink-soft">{t.places.map((p) => p.name).join(', ')}</span>
-                )}
-              </p>
-              {isUpcoming(t.startOn, today) && (
-                <span className="mt-2 inline-block rounded-full bg-sun/20 px-2 py-0.5 text-xs text-[#9a6213]">
-                  Upcoming
-                </span>
-              )}
-            </Link>
+            <TripCard trip={t} today={today} />
           </li>
         ))}
       </ul>
@@ -233,10 +260,155 @@ function TripList({ trips, today }: { trips: TripView[]; today: string }) {
   )
 }
 
-function WishList({ wishes }: { wishes: WishView[] }) {
+/** Upcoming trips first, soonest first; then past trips, most recent first. */
+function newestFirst(trips: TripView[], today: string): TripView[] {
+  const upcoming = trips.filter((t) => isUpcoming(t.startOn, today)).reverse()
+  const past = trips.filter((t) => !isUpcoming(t.startOn, today))
+  return [...upcoming, ...past]
+}
+
+function UpcomingBadge() {
+  return (
+    <span className="mt-2 inline-block rounded-full bg-sun/20 px-2 py-0.5 text-xs text-[#9a6213]">Upcoming</span>
+  )
+}
+
+/**
+ * A trip in a list. Within a country (`country`), it names the places there
+ * and mentions the trip's other countries after them.
+ */
+function TripCard({ trip: t, today, country }: { trip: TripView; today: string; country?: string }) {
+  const places = country ? t.places.filter((p) => p.countryCode === country) : t.places
+  const others = country ? t.countries.filter((c) => c !== country) : []
+  return (
+    <Link
+      to="/trips/$tripId"
+      params={{ tripId: t.id }}
+      className="block rounded-xl border border-ink/15 bg-white/80 p-4 hover:border-sea"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="font-semibold">{t.title || t.countries.map(countryName).join(', ')}</span>
+        <span className="shrink-0 text-sm text-ink-soft">{formatTripDates(t.startOn, t.endOn, t.precision)}</span>
+      </div>
+      <p className="mt-1 text-sm">
+        {!country && <span aria-hidden>{t.countries.map(countryFlag).join(' ')}</span>}
+        {places.length > 0 && (
+          <span className={country ? '' : 'ml-2 text-ink-soft'}>{places.map((p) => p.name).join(', ')}</span>
+        )}
+      </p>
+      {others.length > 0 && (
+        <p className="mt-1 text-sm text-ink-soft">
+          Also {others.map((c) => `${countryFlag(c)} ${countryName(c)}`.trim()).join(', ')}
+        </p>
+      )}
+      {isUpcoming(t.startOn, today) && <UpcomingBadge />}
+    </Link>
+  )
+}
+
+function CountryHeader({ code, status, data }: { code: string; status: CountryStatus | undefined; data: TravelData }) {
+  const trips = data.trips.filter((t) => t.countries.includes(code))
+  const places = new Set(trips.flatMap((t) => t.places.filter((p) => p.countryCode === code).map((p) => p.id)))
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <Link to="/" className="text-sm text-sea-deep underline">
+          ← World map
+        </Link>
+        <h1 className="mt-1 text-3xl font-bold">
+          <span aria-hidden className="mr-2">
+            {countryFlag(code)}
+          </span>
+          {countryName(code)}
+        </h1>
+        <p className="mt-1 text-ink-soft">
+          {status && `${STATUS_LABEL[status]} · `}
+          {count(trips.length, 'trip', 'trips')}
+          {places.size > 0 && ` · ${count(places.size, 'place', 'places')}`}
+        </p>
+      </div>
+      <Link
+        to="/trips/new"
+        search={{ country: code }}
+        className="rounded-full bg-sea px-4 py-2 font-semibold text-white hover:bg-sea-deep"
+      >
+        Add a trip here
+      </Link>
+    </div>
+  )
+}
+
+/** Below the zoomed-in map: the one trip there in full, or all of them as a list. */
+function CountryTrips({ code, data, today }: { code: string; data: TravelData; today: string }) {
+  const trips = newestFirst(
+    data.trips.filter((t) => t.countries.includes(code)),
+    today,
+  )
+  const wishes = data.wishes.filter((w) => w.countryCode === code)
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <div className="space-y-3">
+        <h2 className="stamp-title text-sm text-stamp">{trips.length === 1 ? 'Your trip here' : 'Trips here'}</h2>
+        {trips.length === 1 ? (
+          <TripDetail trip={trips[0]!} code={code} today={today} />
+        ) : (
+          <ul className="space-y-3">
+            {trips.map((t) => (
+              <li key={t.id}>
+                <TripCard trip={t} today={today} country={code} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {wishes.length > 0 && <WishList wishes={wishes} title="On your wish list here" />}
+    </div>
+  )
+}
+
+/** A country's only trip, shown whole: where you went there, the rest of the route, your notes. */
+function TripDetail({ trip: t, code, today }: { trip: TripView; code: string; today: string }) {
+  const places = t.places.filter((p) => p.countryCode === code)
+  const others = t.countries.filter((c) => c !== code)
+  return (
+    <article className="rounded-xl border border-ink/15 bg-white/80 p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h3 className="text-lg font-semibold">{t.title || formatTripDates(t.startOn, t.endOn, t.precision)}</h3>
+        {t.title && <span className="text-sm text-ink-soft">{formatTripDates(t.startOn, t.endOn, t.precision)}</span>}
+      </div>
+      {isUpcoming(t.startOn, today) && <UpcomingBadge />}
+      {places.length > 0 ? (
+        <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+          {places.map((p) => (
+            <li key={p.id} className="rounded-full bg-paper-deep px-3 py-1">
+              {p.name}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-ink-soft">No cities here yet. Add some to pin them on the map.</p>
+      )}
+      {others.length > 0 && (
+        <p className="mt-3 text-sm text-ink-soft">
+          Also on this trip: {others.map((c) => `${countryFlag(c)} ${countryName(c)}`.trim()).join(', ')}
+        </p>
+      )}
+      {t.notes && <p className="mt-3 text-sm whitespace-pre-line">{t.notes}</p>}
+      <Link
+        to="/trips/$tripId"
+        params={{ tripId: t.id }}
+        className="mt-4 inline-block text-sm text-sea-deep underline"
+      >
+        Edit trip
+      </Link>
+    </article>
+  )
+}
+
+function WishList({ wishes, title = 'Wish list' }: { wishes: WishView[]; title?: string }) {
   return (
     <div className="space-y-3">
-      <h2 className="stamp-title text-sm text-stamp">Wish list</h2>
+      <h2 className="stamp-title text-sm text-stamp">{title}</h2>
       {wishes.length === 0 && <p className="text-sm text-ink-soft">Nothing on your wish list yet.</p>}
       <ul className="space-y-2">
         {wishes.map((w) => (
