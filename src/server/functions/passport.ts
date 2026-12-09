@@ -3,6 +3,7 @@ import { setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { sharedPassportToday, type PassportView } from '../../lib/passport'
 import { requireUser } from '../auth'
+import { LIMITS, clientAddress, hit } from '../rate-limit'
 import { getDb } from '../db/client'
 import { getOwnPassport, getSharedPassport, setSharing } from '../passport/repository'
 
@@ -21,6 +22,7 @@ export const setSharingFn = createServerFn({ method: 'POST' })
   .validator(z.object({ enabled: z.boolean() }))
   .handler(async ({ data }) => {
     const user = await requireUser()
+    hit(LIMITS.write, user.id)
     return { shareToken: await setSharing(await getDb(), user.id, data.enabled) }
   })
 
@@ -29,5 +31,6 @@ export const getSharedPassportFn = createServerFn({ method: 'GET' })
   .validator(z.object({ token: z.string().max(64) }))
   .handler(async ({ data }): Promise<PassportView | null> => {
     setResponseHeader('X-Robots-Tag', 'noindex, nofollow')
+    hit(LIMITS.sharedPassport, clientAddress())
     return (await getSharedPassport(await getDb(), data.token, sharedPassportToday())) ?? null
   })

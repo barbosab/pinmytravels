@@ -39,6 +39,7 @@ const schema = z.object({
   SIGNUP_MODE: z.enum(['invite', 'open']).optional(),
   ADMIN_SUBJECTS: list,
   MIGRATE_ON_START: bool,
+  TRUST_PROXY: bool,
 })
 
 export type SignupMode = 'invite' | 'open'
@@ -64,6 +65,8 @@ export interface Config {
   /** OIDC subjects (`sub`) of administrators. They can sign up without an invite. */
   adminSubjects: string[]
   migrateOnStart: boolean
+  /** Take the client's address from X-Forwarded-For (set by a trusted reverse proxy). */
+  trustProxy: boolean
 }
 
 export class ConfigError extends Error {
@@ -128,6 +131,7 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     signupMode: e.SIGNUP_MODE ?? 'invite',
     adminSubjects: e.ADMIN_SUBJECTS,
     migrateOnStart: e.MIGRATE_ON_START,
+    trustProxy: e.TRUST_PROXY,
   }
 }
 

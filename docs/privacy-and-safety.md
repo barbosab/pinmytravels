@@ -46,7 +46,17 @@ people on it. These rules apply to every change.
 - **No contact between users.** No messages, comments or follower lists: a
   scam needs a way to reach people, and the app offers none.
 - **Invite-only sign-up by default.**
-- **People can export and delete what they have added.**
+- **People can export and delete what they have added.** The account page
+  downloads everything as JSON, and deleting an account removes it with its
+  trips, places, notes, wishes and share link at once.
+- **The browser enforces "no third parties".** A Content-Security-Policy
+  allows scripts, styles, images, workers and requests from the app's own
+  origin only.
+- **Abuse limits.** Writes, searches, sign-ins, sign-ups, exports and shared
+  passport views are rate-limited, and server calls from other sites are
+  refused.
+- **Errors don't leak internals.** Unexpected server errors are logged and
+  shown to people as a generic message.
 
 If a feature needs to break one of these rules, open an issue to discuss it
 first.

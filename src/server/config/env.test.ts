@@ -18,6 +18,7 @@ describe('parseConfig', () => {
     expect(c.oidc.clientSecret).toBeUndefined()
     expect(c.oidc.callbackUrl).toBe('http://localhost:3000/auth/callback')
     expect(c.migrateOnStart).toBe(false)
+    expect(c.trustProxy).toBe(false)
   })
 
   it('reads a production configuration', () => {
@@ -31,6 +32,7 @@ describe('parseConfig', () => {
       SIGNUP_MODE: 'open',
       ADMIN_SUBJECTS: ' a , b ,',
       MIGRATE_ON_START: 'true',
+      TRUST_PROXY: 'true',
     })
     expect(c.publicUrl).toBe('https://travels.example.com')
     expect(c.secureCookies).toBe(true)
@@ -38,6 +40,7 @@ describe('parseConfig', () => {
     expect(c.signupMode).toBe('open')
     expect(c.adminSubjects).toEqual(['a', 'b'])
     expect(c.migrateOnStart).toBe(true)
+    expect(c.trustProxy).toBe(true)
   })
 
   it('requires PUBLIC_URL and SESSION_SECRET in production', () => {

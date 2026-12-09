@@ -25,7 +25,11 @@ export function Header({ viewer }: { viewer: Viewer }) {
               Invites
             </Link>
           )}
-          {viewer.user && <span className="text-ink-soft">@{viewer.user.handle}</span>}
+          {viewer.user && (
+            <Link to="/account" className="text-ink-soft hover:text-ink" activeProps={{ className: 'font-semibold text-ink' }}>
+              @{viewer.user.handle}
+            </Link>
+          )}
           {viewer.authenticated ? (
             // Plain anchors: these are full page loads that end in a redirect.
             <a href="/auth/logout" className="rounded-full border border-ink/20 px-3 py-1 hover:bg-paper-deep">

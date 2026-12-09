@@ -50,6 +50,9 @@ src/
     places/        the place list and its search (server only)
     travel/        trips and wishes: validation and storage
     passport/      passports and share links
+    account/       export and account deletion
+    middleware.ts  security headers, CSRF check, error handling (wired in src/start.ts)
+    rate-limit.ts  in-memory rate limits
   data/            generated geographic data (src/data/README.md)
 scripts/           build-geodata.ts
 ```

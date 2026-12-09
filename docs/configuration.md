@@ -19,6 +19,7 @@ never looks healthy with a broken configuration.
 | `SIGNUP_MODE` | no | `invite` | `invite`: a new person needs an invite code from an administrator. `open`: anyone who can sign in with your provider can create an account. |
 | `ADMIN_SUBJECTS` | no | | Comma-separated `sub` values of administrators. They can sign up without an invite and create and revoke invites. |
 | `MIGRATE_ON_START` | no | `false` | `true` applies database migrations when the server first connects. Convenient for a single instance; with several, run the migrate job instead (see [self-hosting](self-hosting.md#database-migrations)). |
+| `TRUST_PROXY` | no | `false` | `true` takes each visitor's address from the `X-Forwarded-For` header your reverse proxy sets, for rate limits. Turn it on behind a proxy that replaces (not just appends to) that header; otherwise every visitor looks like the proxy, and per-address limits are shared by everyone. |
 | `PORT` | no | `3000` | Port the server listens on. |
 | `HOST` | no | `0.0.0.0` in the image | Address the server listens on. |
 

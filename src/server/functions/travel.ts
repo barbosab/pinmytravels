@@ -6,6 +6,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import type { PinPlace, TravelData } from '../../lib/travel'
 import { requireUser } from '../auth'
+import { LIMITS, hit } from '../rate-limit'
 import { getDb } from '../db/client'
 import { searchPlaces } from '../places/places'
 import {
@@ -30,6 +31,7 @@ export const createTripFn = createServerFn({ method: 'POST' })
   .validator(tripInputSchema)
   .handler(async ({ data }) => {
     const user = await requireUser()
+    hit(LIMITS.write, user.id)
     return { id: await createTrip(await getDb(), user.id, checkTrip(data)) }
   })
 
@@ -37,6 +39,7 @@ export const updateTripFn = createServerFn({ method: 'POST' })
   .validator(z.object({ id: z.uuid(), trip: tripInputSchema }))
   .handler(async ({ data }) => {
     const user = await requireUser()
+    hit(LIMITS.write, user.id)
     await updateTrip(await getDb(), user.id, data.id, checkTrip(data.trip))
     return { id: data.id }
   })
@@ -45,6 +48,7 @@ export const deleteTripFn = createServerFn({ method: 'POST' })
   .validator(idSchema)
   .handler(async ({ data }) => {
     const user = await requireUser()
+    hit(LIMITS.write, user.id)
     await deleteTrip(await getDb(), user.id, data.id)
     return { ok: true }
   })
@@ -53,6 +57,7 @@ export const createWishFn = createServerFn({ method: 'POST' })
   .validator(wishInputSchema)
   .handler(async ({ data }) => {
     const user = await requireUser()
+    hit(LIMITS.write, user.id)
     return { id: await createWish(await getDb(), user.id, checkWish(data)) }
   })
 
@@ -60,6 +65,7 @@ export const updateWishFn = createServerFn({ method: 'POST' })
   .validator(z.object({ id: z.uuid(), note: z.string().max(10000).optional() }))
   .handler(async ({ data }) => {
     const user = await requireUser()
+    hit(LIMITS.write, user.id)
     await updateWishNote(await getDb(), user.id, data.id, checkWishNote(data.note))
     return { ok: true }
   })
@@ -68,6 +74,7 @@ export const deleteWishFn = createServerFn({ method: 'POST' })
   .validator(idSchema)
   .handler(async ({ data }) => {
     const user = await requireUser()
+    hit(LIMITS.write, user.id)
     await deleteWish(await getDb(), user.id, data.id)
     return { ok: true }
   })
@@ -84,6 +91,7 @@ export const searchPlacesFn = createServerFn({ method: 'GET' })
     }),
   )
   .handler(async ({ data }): Promise<PlaceOption[]> => {
-    await requireUser()
+    const user = await requireUser()
+    hit(LIMITS.search, user.id)
     return searchPlaces(data.q, { countries: data.countries, limit: 8 })
   })

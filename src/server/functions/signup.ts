@@ -6,6 +6,7 @@ import { getConfig } from '../config/env'
 import { getDb } from '../db/client'
 import { needsInvite, signUp } from '../signup/signup'
 import { isHandleTaken } from '../users/repository'
+import { LIMITS, hit } from '../rate-limit'
 
 export const getSignupInfoFn = createServerFn({ method: 'GET' }).handler(async () => {
   const { subject } = await requireIdentity()
@@ -20,7 +21,8 @@ export const getSignupInfoFn = createServerFn({ method: 'GET' }).handler(async (
 export const checkHandleFn = createServerFn({ method: 'GET' })
   .validator(z.object({ handle: z.string().max(100) }))
   .handler(async ({ data }) => {
-    await requireIdentity()
+    const { subject } = await requireIdentity()
+    hit(LIMITS.search, subject)
     const check = validateHandle(data.handle)
     if (!check.valid) return { available: false, reason: check.reason }
     if (await isHandleTaken(await getDb(), check.handle)) {
@@ -33,6 +35,7 @@ export const signUpFn = createServerFn({ method: 'POST' })
   .validator(z.object({ handle: z.string().max(100), inviteCode: z.string().max(100).optional() }))
   .handler(async ({ data }) => {
     const { issuer, subject } = await requireIdentity()
+    hit(LIMITS.signup, subject)
     const user = await signUp(await getDb(), {
       issuer,
       subject,

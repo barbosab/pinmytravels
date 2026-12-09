@@ -21,6 +21,12 @@ against any provider.
   documented in docs/configuration.md. Change both together.
 - Identity comes only from the session cookie on the server, never from
   request input.
+- Messages people should see come from AppError subclasses
+  (src/server/errors.ts); anything else is logged and shown as a generic
+  message. Every new server function that writes, searches or is public gets
+  a rate limit (src/server/rate-limit.ts).
+- The Content-Security-Policy (src/server/middleware.ts) allows the app's own
+  origin only. Don't add third-party scripts, fonts, images or requests.
 - Released migrations are never edited; add a new one.
 - Free text people enter goes through src/lib/text-screening.ts on the
   server. Places are looked up by id from the place list; never trust
