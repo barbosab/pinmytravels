@@ -11,11 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as HealthzRouteImport } from './routes/healthz'
+import { Route as PassportRouteImport } from './routes/passport'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AdminInvitesRouteImport } from './routes/admin/invites'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthLogoutRouteImport } from './routes/auth/logout'
+import { Route as PTokenRouteImport } from './routes/p/$token'
 import { Route as TripsTripIdRouteImport } from './routes/trips/$tripId'
 import { Route as TripsNewRouteImport } from './routes/trips/new'
 import { Route as WishesWishIdRouteImport } from './routes/wishes/$wishId'
@@ -29,6 +31,11 @@ const IndexRoute = IndexRouteImport.update({
 const HealthzRoute = HealthzRouteImport.update({
   id: '/healthz',
   path: '/healthz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PassportRoute = PassportRouteImport.update({
+  id: '/passport',
+  path: '/passport',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupRoute = SignupRouteImport.update({
@@ -56,6 +63,11 @@ const AuthLogoutRoute = AuthLogoutRouteImport.update({
   path: '/auth/logout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PTokenRoute = PTokenRouteImport.update({
+  id: '/p/$token',
+  path: '/p/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TripsTripIdRoute = TripsTripIdRouteImport.update({
   id: '/trips/$tripId',
   path: '/trips/$tripId',
@@ -80,11 +92,13 @@ const WishesNewRoute = WishesNewRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/healthz': typeof HealthzRoute
+  '/passport': typeof PassportRoute
   '/signup': typeof SignupRoute
   '/admin/invites': typeof AdminInvitesRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
+  '/p/$token': typeof PTokenRoute
   '/trips/$tripId': typeof TripsTripIdRoute
   '/trips/new': typeof TripsNewRoute
   '/wishes/$wishId': typeof WishesWishIdRoute
@@ -93,11 +107,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/healthz': typeof HealthzRoute
+  '/passport': typeof PassportRoute
   '/signup': typeof SignupRoute
   '/admin/invites': typeof AdminInvitesRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
+  '/p/$token': typeof PTokenRoute
   '/trips/$tripId': typeof TripsTripIdRoute
   '/trips/new': typeof TripsNewRoute
   '/wishes/$wishId': typeof WishesWishIdRoute
@@ -107,11 +123,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/healthz': typeof HealthzRoute
+  '/passport': typeof PassportRoute
   '/signup': typeof SignupRoute
   '/admin/invites': typeof AdminInvitesRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
+  '/p/$token': typeof PTokenRoute
   '/trips/$tripId': typeof TripsTripIdRoute
   '/trips/new': typeof TripsNewRoute
   '/wishes/$wishId': typeof WishesWishIdRoute
@@ -122,11 +140,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/healthz'
+    | '/passport'
     | '/signup'
     | '/admin/invites'
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
+    | '/p/$token'
     | '/trips/$tripId'
     | '/trips/new'
     | '/wishes/$wishId'
@@ -135,11 +155,13 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/healthz'
+    | '/passport'
     | '/signup'
     | '/admin/invites'
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
+    | '/p/$token'
     | '/trips/$tripId'
     | '/trips/new'
     | '/wishes/$wishId'
@@ -148,11 +170,13 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/healthz'
+    | '/passport'
     | '/signup'
     | '/admin/invites'
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
+    | '/p/$token'
     | '/trips/$tripId'
     | '/trips/new'
     | '/wishes/$wishId'
@@ -162,11 +186,13 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   HealthzRoute: typeof HealthzRoute
+  PassportRoute: typeof PassportRoute
   SignupRoute: typeof SignupRoute
   AdminInvitesRoute: typeof AdminInvitesRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthLogoutRoute: typeof AuthLogoutRoute
+  PTokenRoute: typeof PTokenRoute
   TripsTripIdRoute: typeof TripsTripIdRoute
   TripsNewRoute: typeof TripsNewRoute
   WishesWishIdRoute: typeof WishesWishIdRoute
@@ -187,6 +213,13 @@ declare module '@tanstack/react-router' {
       path: '/healthz'
       fullPath: '/healthz'
       preLoaderRoute: typeof HealthzRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/passport': {
+      id: '/passport'
+      path: '/passport'
+      fullPath: '/passport'
+      preLoaderRoute: typeof PassportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signup': {
@@ -224,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLogoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/p/$token': {
+      id: '/p/$token'
+      path: '/p/$token'
+      fullPath: '/p/$token'
+      preLoaderRoute: typeof PTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/trips/$tripId': {
       id: '/trips/$tripId'
       path: '/trips/$tripId'
@@ -258,11 +298,13 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   HealthzRoute: HealthzRoute,
+  PassportRoute: PassportRoute,
   SignupRoute: SignupRoute,
   AdminInvitesRoute: AdminInvitesRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthLogoutRoute: AuthLogoutRoute,
+  PTokenRoute: PTokenRoute,
   TripsTripIdRoute: TripsTripIdRoute,
   TripsNewRoute: TripsNewRoute,
   WishesWishIdRoute: WishesWishIdRoute,

@@ -14,6 +14,8 @@ export interface UsersTable {
   /** Public name chosen at sign-up. Stored lower case; unique. */
   handle: string
   created_at: CreatedAt
+  /** The secret in a shared passport's link (/p/<token>); null when not shared. */
+  share_token: ColumnType<string | null, string | null | undefined, string | null>
 }
 
 export interface InviteCodesTable {

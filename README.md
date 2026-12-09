@@ -7,8 +7,8 @@ Pin My Travels is a small, self-hostable web app. You run it with a Postgres
 database and sign people in through your own OpenID Connect provider.
 
 > **Status:** early. You can sign in (invite-only by default), add trips with
-> the countries and cities you visited, keep a wish list, and see it all on a
-> world map. The passport of stamps comes next.
+> the countries and cities you visited, keep a wish list, see it all on a world
+> map, and collect a passport of stamps you can print or share with a link.
 
 ## Privacy and safety by design
 
@@ -34,7 +34,7 @@ app follows and that contributions must keep.
 The image is published for amd64 and arm64:
 
 ```bash
-docker pull ghcr.io/barbosab/pinmytravels:0.2.1
+docker pull ghcr.io/barbosab/pinmytravels:0.3.0
 ```
 
 You need Postgres 14 or later, an OpenID Connect provider and a reverse proxy

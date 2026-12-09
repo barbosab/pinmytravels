@@ -29,3 +29,45 @@ body {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+/* Passport pages: warm paper with a faint security-print pattern. */
+.passport-paper {
+  background-color: #fbf3e2;
+  background-image:
+    repeating-radial-gradient(circle at 50% 120%, transparent 0 9px, rgb(47 127 143 / 0.06) 9px 10px),
+    repeating-linear-gradient(115deg, transparent 0 14px, rgb(194 73 61 / 0.035) 14px 15px);
+  border: 1px solid rgb(31 42 68 / 0.12);
+}
+
+@media print {
+  @page {
+    size: A5;
+    margin: 10mm;
+  }
+  html,
+  body {
+    background: white;
+  }
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .passport-book {
+    display: block !important;
+    max-width: none !important;
+  }
+  .passport-page {
+    width: 120mm !important;
+    margin: 0 auto;
+    box-shadow: none !important;
+    break-after: page;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

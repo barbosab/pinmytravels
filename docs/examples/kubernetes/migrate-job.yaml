@@ -2,7 +2,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: pinmytravels-migrate-0-2-1
+  name: pinmytravels-migrate-0-3-0
 spec:
   backoffLimit: 2
   ttlSecondsAfterFinished: 86400
@@ -16,7 +16,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: migrate
-          image: ghcr.io/barbosab/pinmytravels:0.2.1
+          image: ghcr.io/barbosab/pinmytravels:0.3.0
           command: [node, .output/jobs/migrate.mjs]
           env:
             - name: DATABASE_URL
