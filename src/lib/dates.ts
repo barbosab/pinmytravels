@@ -114,3 +114,8 @@ function formatExact(startOn: string, endOn: string | null, precision: DatePreci
   if (s.y === e.y) return `${s.d} ${s.month} to ${e.d} ${e.month} ${e.y}`
   return `${one(s)} to ${one(e)}`
 }
+
+/** A timestamp's day, "9 Dec 2026" (in UTC, so server and browser agree). */
+export function formatDay(iso: string): string {
+  return formatExact(iso.slice(0, 10), null, 'day')
+}

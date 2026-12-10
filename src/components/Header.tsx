@@ -30,6 +30,9 @@ export function Header({ viewer }: { viewer: Viewer }) {
             <Link to="/passport" className={navLink} activeProps={{ className: activeLink }}>
               Passport
             </Link>
+            <Link to="/friends" className={navLink} activeProps={{ className: activeLink }}>
+              Friends
+            </Link>
             {viewer.user.isAdmin && (
               <Link to="/admin/invites" className={navLink} activeProps={{ className: activeLink }}>
                 Invites

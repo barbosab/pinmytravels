@@ -38,6 +38,10 @@ function PrivacyPage() {
           <li>Your wish list: countries and cities, with optional notes.</li>
           <li>If you set one, your home country (just the country).</li>
           <li>If you share your passport, the secret part of its link.</li>
+          <li>
+            Who your travel friends are, what you show each of them, and a scrambled copy of any friend invite
+            link you've made that hasn't been used yet.
+          </li>
         </ul>
       </Section>
 
@@ -52,10 +56,17 @@ function PrivacyPage() {
       <Section title="Who can see what">
         <p>
           Your trips, notes, wish list and home country are visible only to you. There are no messages, comments or
-          followers. If you create a passport share link, anyone with it sees your handle and the country and
+          user search, and nobody can find you by your handle. If you create a passport share link, anyone with it sees your handle and the country and
           year of trips that have ended, never notes, cities, exact dates, your home country, or trips under way
           or still to come. Trips at home get no stamp.
           You can replace the link or stop sharing at any time, and the old link stops working at once.
+        </p>
+        <p>
+          Travel friends connect only through a one-time invite link that one of you gives the other. A friend
+          sees the same as a shared passport: the countries and years of your trips that have ended. For each
+          friend you can also show the cities on those trips and your wish list (without its notes). Friends
+          never see notes, titles, exact dates, your home country, or trips under way or still to come, and
+          can't send you anything. Either of you can end the friendship at any time.
         </p>
         <p>
           Whoever runs this site can see what's in its database, as with any web service, and keeps its backups.
@@ -73,7 +84,7 @@ function PrivacyPage() {
       <Section title="Your data">
         <p>
           From your account page you can download everything you've added as a file, or delete your account,
-          which removes your trips, notes, wish list and share link right away. Backups kept by whoever runs
+          which removes your trips, notes, wish list, friendships and share link right away. Backups kept by whoever runs
           this site expire on their own schedule.
         </p>
       </Section>

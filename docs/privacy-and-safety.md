@@ -47,17 +47,28 @@ people on it. These rules apply to every change.
   index them and send no referrer.
 - **The passport is a keepsake.** It carries no name, photo or document
   number, and says on it that it is not a travel document.
-- **No contact between users.** No messages, comments or follower lists: a
-  scam needs a way to reach people, and the app offers none.
+- **No contact between users.** No messages, comments, user search or
+  directory: a scam needs a way to reach people, and the app offers none.
+- **Friends only by a link you hand over.** Two people become travel friends
+  only when one makes a one-time invite link (128 random bits, stored as a
+  hash, expiring after 7 days) and gives it to the other outside the app, and
+  the other accepts it. Nobody can be found or added by handle. A friend sees
+  what a shared passport shows, the countries and years of trips that have
+  ended, and, only if the owner turns them on for that friend, the cities on
+  those trips and the wish list without its notes. Never notes, titles, exact
+  dates, the home country, or trips under way or to come. Either friend can
+  end the friendship at any time, for both at once. Friends get no
+  notifications and can't send each other anything.
 - **Invite-only sign-up by default.**
 - **People can export and delete what they have added.** The account page
   downloads everything as JSON, and deleting an account removes it with its
-  trips, places, notes, wishes and share link at once.
+  trips, places, notes, wishes, friendships, friend invites and share link at
+  once.
 - **The browser enforces "no third parties".** A Content-Security-Policy
   allows scripts, styles, images, workers and requests from the app's own
   origin only.
-- **Abuse limits.** Writes, searches, sign-ins, sign-ups, exports and shared
-  passport views are rate-limited, and server calls from other sites are
+- **Abuse limits.** Writes, searches, sign-ins, sign-ups, exports, friend
+  invite links and shared passport views are rate-limited, and server calls from other sites are
   refused.
 - **Errors don't leak internals.** Unexpected server errors are logged and
   shown to people as a generic message.

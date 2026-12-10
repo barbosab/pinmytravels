@@ -96,3 +96,6 @@ export const STATUS_COLOR: Record<CountryStatus, string> = {
   upcoming: '#deb16b',
   wish: '#d99786',
 }
+
+/** Pin colors, by kind. */
+export const PIN_COLOR: Record<PinKind, string> = { visited: '#192f37', upcoming: '#9a6213', wish: '#c2493d' }

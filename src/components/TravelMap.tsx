@@ -12,24 +12,34 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import countryPoints from '../data/country-points.json'
 import { countryName } from '../lib/countries'
 import { countryBounds, unwrapAntimeridian } from '../lib/geo'
-import { STATUS_COLOR, type CountryStatus, type Pin, type PinKind } from '../lib/map-summary'
 
 const LAND = '#f5f1e6'
 const SEA = '#d5e4df'
 const BORDER = '#acae9e'
 const INK = '#192f37'
-const PIN_COLOR: Record<PinKind, string> = { visited: INK, upcoming: '#9a6213', wish: '#c2493d' }
 const WORLD = { center: [12, 28] as [number, number], zoom: 0.9 }
 /** How much of the rest of the world shows through while zoomed into one country. */
 const DIMMED = 0.35
 
+/** A city on the map, in the color it should be drawn. */
+export interface MapPin {
+  name: string
+  countryCode: string
+  latitude: number
+  longitude: number
+  color: string
+}
+
 interface Props {
-  statuses: Record<string, CountryStatus>
-  pins: Pin[]
+  /** Fill color per country code; the rest stay plain land. */
+  fills: Record<string, string>
+  pins: MapPin[]
   selected: string | null
   onSelect: (code: string | null) => void
   /** Zoom into this country, dimming the rest; null for the whole world. */
   focus?: string | null
+  /** What the map shows, for screen readers, e.g. "World map of your travels". */
+  label: string
 }
 
 /** A circular arrow. A fixed string, never data, so innerHTML is safe here. */
@@ -69,42 +79,39 @@ function focusOpacity(focus: string | null): ExpressionSpecification | number {
   return focus ? ['case', ['==', ['get', 'c'], focus], 1, DIMMED] : 1
 }
 
-function fillColor(statuses: Record<string, CountryStatus>): ExpressionSpecification | string {
-  const groups: Record<CountryStatus, string[]> = { home: [], visited: [], upcoming: [], wish: [] }
-  for (const [code, status] of Object.entries(statuses)) groups[status].push(code)
-  const args: unknown[] = []
-  for (const status of ['home', 'visited', 'upcoming', 'wish'] as const) {
-    if (groups[status].length) args.push(groups[status], STATUS_COLOR[status])
-  }
+function fillColor(fills: Record<string, string>): ExpressionSpecification | string {
+  const groups = new Map<string, string[]>()
+  for (const [code, color] of Object.entries(fills)) groups.set(color, [...(groups.get(color) ?? []), code])
+  const args = [...groups].flatMap(([color, codes]) => [codes, color])
   return args.length ? (['match', ['get', 'c'], ...args, LAND] as unknown as ExpressionSpecification) : LAND
 }
 
-function smallCountries(statuses: Record<string, CountryStatus>): FeatureCollection<Point> {
+function smallCountries(fills: Record<string, string>): FeatureCollection<Point> {
   const points = countryPoints as unknown as Record<string, [number, number]>
   return {
     type: 'FeatureCollection',
     features: Object.keys(points)
-      .filter((c) => statuses[c])
+      .filter((c) => fills[c])
       .map((c) => ({
         type: 'Feature',
-        properties: { c, color: STATUS_COLOR[statuses[c]!] },
+        properties: { c, color: fills[c]! },
         geometry: { type: 'Point', coordinates: points[c]! },
       })),
   }
 }
 
-function pinFeatures(pins: Pin[]): FeatureCollection<Point> {
+function pinFeatures(pins: MapPin[]): FeatureCollection<Point> {
   return {
     type: 'FeatureCollection',
     features: pins.map((p) => ({
       type: 'Feature',
-      properties: { name: p.name, c: p.countryCode, color: PIN_COLOR[p.kind] },
+      properties: { name: p.name, c: p.countryCode, color: p.color },
       geometry: { type: 'Point', coordinates: [p.longitude, p.latitude] },
     })),
   }
 }
 
-export function TravelMap({ statuses, pins, selected, onSelect, focus = null }: Props) {
+export function TravelMap({ fills, pins, selected, onSelect, focus = null, label }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const onSelectRef = useRef(onSelect)
@@ -292,10 +299,10 @@ export function TravelMap({ statuses, pins, selected, onSelect, focus = null }: 
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map) return
-    map.setPaintProperty('country-fill', 'fill-color', fillColor(statuses))
-    ;(map.getSource('small') as GeoJSONSource).setData(smallCountries(statuses))
+    map.setPaintProperty('country-fill', 'fill-color', fillColor(fills))
+    ;(map.getSource('small') as GeoJSONSource).setData(smallCountries(fills))
     ;(map.getSource('pins') as GeoJSONSource).setData(pinFeatures(pins))
-  }, [ready, statuses, pins])
+  }, [ready, fills, pins])
 
   useEffect(() => {
     const map = mapRef.current
@@ -327,7 +334,7 @@ export function TravelMap({ statuses, pins, selected, onSelect, focus = null }: 
       <div
         ref={container}
         className="h-full w-full"
-        aria-label={focus ? `Map of your travels in ${countryName(focus)}` : 'World map of your travels'}
+        aria-label={label}
         role="region"
       />
       {!ready && !failed && (
@@ -335,7 +342,7 @@ export function TravelMap({ statuses, pins, selected, onSelect, focus = null }: 
       )}
       {failed && (
         <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-ink-soft">
-          The map couldn't load in this browser. Your trips and wish list are below.
+          The map couldn't load in this browser. Everything on it is listed below.
         </p>
       )}
     </div>
