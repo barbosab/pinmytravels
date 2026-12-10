@@ -15,6 +15,8 @@ export interface TripView {
   startOn: string
   endOn: string | null
   precision: DatePrecision
+  /** The dates are a guess, to be confirmed later. */
+  approximate: boolean
   /** Private to the owner. */
   notes: string | null
   countries: string[]

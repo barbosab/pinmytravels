@@ -35,6 +35,7 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
   const [precision, setPrecision] = useState<DatePrecision>(trip?.precision ?? 'day')
   const [start, setStart] = useState(trip ? toInput(trip.startOn, trip.precision) : '')
   const [end, setEnd] = useState(trip?.endOn ? toInput(trip.endOn, trip.precision) : '')
+  const [approximate, setApproximate] = useState(trip?.approximate ?? false)
   const [notes, setNotes] = useState(trip?.notes ?? '')
   const [pending, setPending] = useState<'save' | 'delete' | null>(null)
   const busy = pending !== null
@@ -55,6 +56,7 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
       countries,
       placeIds: places.map((p) => p.id),
       precision,
+      approximate,
       start,
       end: end || null,
       notes,
@@ -62,7 +64,8 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
     try {
       if (trip) await updateTripFn({ data: { id: trip.id, trip: data } })
       else await createTripFn({ data })
-      await navigate({ to: '/' })
+      // Confirming guessed dates one trip after another: back to the ones still to do.
+      await navigate(trip?.approximate ? { to: '/', search: { dates: 'approximate' } } : { to: '/' })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
       setPending(null)
@@ -154,6 +157,22 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
             <input type={dateType} className={input} value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
           </label>
         </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1 size-4 shrink-0"
+            checked={approximate}
+            onChange={(e) => setApproximate(e.target.checked)}
+          />
+          <span>
+            <span className="font-semibold">These dates are a guess</span>
+            <span className="block text-xs text-ink-soft">
+              {trip?.approximate
+                ? 'Found the real dates? Put them in and untick this.'
+                : 'The trip shows "about" its dates, and the map page can list every trip still to confirm.'}
+            </span>
+          </span>
+        </label>
       </fieldset>
 
       <label className="block text-sm">

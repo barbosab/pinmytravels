@@ -19,7 +19,7 @@ async function stampTrips(db: Kysely<Database>, userId: string) {
   const [trips, countries] = await Promise.all([
     db
       .selectFrom('trips')
-      .select(['id', 'start_on', 'end_on', 'date_precision'])
+      .select(['id', 'start_on', 'end_on', 'date_precision', 'dates_approximate'])
       .where('user_id', '=', userId)
       .execute(),
     db
@@ -33,6 +33,7 @@ async function stampTrips(db: Kysely<Database>, userId: string) {
     startOn: t.start_on,
     endOn: t.end_on,
     precision: t.date_precision,
+    approximate: t.dates_approximate,
     countries: countries.filter((c) => c.trip_id === t.id).map((c) => c.country_code),
   }))
 }

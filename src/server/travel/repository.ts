@@ -44,6 +44,7 @@ export async function listTravel(db: Kysely<Database>, userId: string): Promise<
     startOn: t.start_on,
     endOn: t.end_on,
     precision: t.date_precision,
+    approximate: t.dates_approximate,
     notes: t.notes,
     countries: countries.filter((c) => c.trip_id === t.id).map((c) => c.country_code).sort(),
     places: places
@@ -109,6 +110,7 @@ export async function createTrip(db: Kysely<Database>, userId: string, trip: Che
         title: trip.title,
         notes: trip.notes,
         date_precision: trip.precision,
+        dates_approximate: trip.approximate,
         start_on: trip.startOn,
         end_on: trip.endOn,
       })
@@ -132,6 +134,7 @@ export async function updateTrip(
         title: trip.title,
         notes: trip.notes,
         date_precision: trip.precision,
+        dates_approximate: trip.approximate,
         start_on: trip.startOn,
         end_on: trip.endOn,
         updated_at: new Date(),
