@@ -4,7 +4,7 @@
  * else. MapLibre needs WebGL, so it loads in the browser only.
  */
 import { useEffect, useRef, useState } from 'react'
-import type { ExpressionSpecification, GeoJSONSource, Map as MapLibreMap, Popup } from 'maplibre-gl'
+import type { ExpressionSpecification, GeoJSONSource, IControl, Map as MapLibreMap, Popup } from 'maplibre-gl'
 import type { FeatureCollection, Point } from 'geojson'
 import countriesUrl from '../data/countries.topo.json?url'
 // MapLibre 6 runs its worker from a separate file; ship it as an asset and say where it is.
@@ -30,6 +30,38 @@ interface Props {
   onSelect: (code: string | null) => void
   /** Zoom into this country, dimming the rest; null for the whole world. */
   focus?: string | null
+}
+
+/** A circular arrow. A fixed string, never data, so innerHTML is safe here. */
+const RESET_ICON =
+  '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>'
+
+/**
+ * A button under the zoom buttons that puts the map back the way the page
+ * opened it: the whole world, or the country being viewed.
+ */
+class ResetControl implements IControl {
+  private box: HTMLDivElement | undefined
+  constructor(private readonly onReset: () => void) {}
+
+  onAdd(): HTMLElement {
+    const box = document.createElement('div')
+    box.className = 'maplibregl-ctrl maplibregl-ctrl-group'
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'map-reset'
+    button.title = 'Reset view'
+    button.setAttribute('aria-label', 'Reset map view')
+    button.innerHTML = RESET_ICON
+    button.addEventListener('click', this.onReset)
+    box.append(button)
+    this.box = box
+    return box
+  }
+
+  onRemove(): void {
+    this.box?.remove()
+  }
 }
 
 /** Full strength for the focused country, dimmed elsewhere; everything full without one. */
@@ -81,6 +113,31 @@ export function TravelMap({ statuses, pins, selected, onSelect, focus = null }: 
   const pinsRef = useRef(pins)
   pinsRef.current = pins
   const zoomedRef = useRef(false)
+  const focusRef = useRef(focus)
+  focusRef.current = focus
+
+  /**
+   * Frame the map the way the page opens it: the whole world, or the focused
+   * country with its pins. False if a country has nothing to frame.
+   */
+  function frame(map: MapLibreMap, code: string | null, duration: number): boolean {
+    if (!code) {
+      map.easeTo({ ...WORLD, duration })
+      return true
+    }
+    const points = pinsRef.current
+      .filter((p) => p.countryCode === code)
+      .map((p): [number, number] => [p.longitude, p.latitude])
+    const small = (countryPoints as unknown as Record<string, [number, number]>)[code]
+    if (small) points.push(small)
+    const bounds = outlinesRef.current && countryBounds(outlinesRef.current, code, points)
+    if (!bounds) return false
+    const narrow = map.getContainer().clientWidth < 640
+    map.fitBounds(bounds, { padding: narrow ? 24 : 48, maxZoom: 6, duration })
+    return true
+  }
+  const frameRef = useRef(frame)
+  frameRef.current = frame
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
 
@@ -172,6 +229,7 @@ export function TravelMap({ statuses, pins, selected, onSelect, focus = null }: 
       m.touchZoomRotate.disableRotation()
       m.keyboard.disableRotation()
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+      m.addControl(new ResetControl(() => frameRef.current(m, focusRef.current, 700)), 'top-right')
       popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 })
 
       m.on('mousemove', 'country-fill', (e) => {
@@ -255,20 +313,11 @@ export function TravelMap({ statuses, pins, selected, onSelect, focus = null }: 
 
     if (!focus) {
       // Back out to the world, but only if we zoomed in: leave the reader's own panning alone.
-      if (zoomedRef.current) map.easeTo({ ...WORLD, duration: 700 })
+      if (zoomedRef.current) frame(map, null, 700)
       zoomedRef.current = false
       return
     }
-    const points = pinsRef.current
-      .filter((p) => p.countryCode === focus)
-      .map((p): [number, number] => [p.longitude, p.latitude])
-    const small = (countryPoints as unknown as Record<string, [number, number]>)[focus]
-    if (small) points.push(small)
-    const bounds = outlinesRef.current && countryBounds(outlinesRef.current, focus, points)
-    if (!bounds) return
-    const narrow = map.getContainer().clientWidth < 640
-    map.fitBounds(bounds, { padding: narrow ? 24 : 48, maxZoom: 6, duration: 900 })
-    zoomedRef.current = true
+    if (frame(map, focus, 900)) zoomedRef.current = true
   }, [ready, focus])
 
   return (

@@ -36,7 +36,7 @@ app follows and that contributions must keep.
 The image is published for amd64 and arm64:
 
 ```bash
-docker pull ghcr.io/barbosab/pinmytravels:1.6.0
+docker pull ghcr.io/barbosab/pinmytravels:1.7.0
 ```
 
 You need Postgres 14 or later, an OpenID Connect provider and a reverse proxy

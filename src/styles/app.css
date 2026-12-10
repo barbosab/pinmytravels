@@ -200,3 +200,11 @@ body {
     border-radius: 0.4rem;
   }
 }
+
+/* The map's reset button (TravelMap's ResetControl): MapLibre sizes the
+   button; center its icon and give it the ink color of the zoom buttons. */
+.maplibregl-ctrl-group button.map-reset {
+  display: grid;
+  place-items: center;
+  color: #333;
+}
