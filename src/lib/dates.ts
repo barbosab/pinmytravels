@@ -1,8 +1,9 @@
 /**
  * Trip dates. Stored as 'YYYY-MM-DD'. With month precision only the year and
- * month are known, and the stored dates are the 1st of the month.
+ * month are known, and the stored dates are the 1st of the month; with year
+ * precision only the year, and the stored dates are 1 January.
  */
-export type DatePrecision = 'day' | 'month'
+export type DatePrecision = 'day' | 'month' | 'year'
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
 
@@ -23,6 +24,14 @@ export function toMonthStart(value: string): string | null {
   return isValidDate(date) ? date : null
 }
 
+/** 'YYYY' (as typed in the year box) or a longer date, as 1 January of its year. */
+export function toYearStart(value: string): string | null {
+  const m = /^(\d{4})(?:-\d{2}(?:-\d{2})?)?$/.exec(value.trim())
+  if (!m) return null
+  const date = `${m[1]}-01-01`
+  return isValidDate(date) ? date : null
+}
+
 export type TripDatesCheck =
   | { valid: true; startOn: string; endOn: string | null }
   | { valid: false; reason: string }
@@ -33,7 +42,7 @@ export function checkTripDates(input: {
   end?: string | null
 }): TripDatesCheck {
   const normalize = (v: string) =>
-    input.precision === 'month' ? toMonthStart(v) : isValidDate(v) ? v : null
+    input.precision === 'year' ? toYearStart(v) : input.precision === 'month' ? toMonthStart(v) : isValidDate(v) ? v : null
   const startOn = normalize(input.start)
   if (!startOn) return { valid: false, reason: 'Enter when the trip started.' }
   let endOn: string | null = null
@@ -68,7 +77,8 @@ function parts(date: string) {
 }
 
 /**
- * "May 2024", "3 May 2024", "3 to 10 May 2024", "28 Apr to 3 May 2024", "Dec 2023 to Jan 2024";
+ * "May 2024", "3 May 2024", "3 to 10 May 2024", "28 Apr to 3 May 2024", "Dec 2023 to Jan 2024",
+ * "2015", "2015 to 2017";
  * dates that are a guess (`approximate`) read "about May 2024".
  */
 export function formatTripDates(
@@ -88,6 +98,10 @@ export function capitalize(text: string): string {
 
 function formatExact(startOn: string, endOn: string | null, precision: DatePrecision): string {
   const s = parts(startOn)
+  if (precision === 'year') {
+    const endYear = endOn ? parts(endOn).y : s.y
+    return endYear === s.y ? String(s.y) : `${s.y} to ${endYear}`
+  }
   const one = (p: ReturnType<typeof parts>) =>
     precision === 'month' ? `${p.month} ${p.y}` : `${p.d} ${p.month} ${p.y}`
   if (!endOn || endOn === startOn) return one(s)

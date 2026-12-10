@@ -16,6 +16,8 @@ describe('which trips count', () => {
     expect(tripLastDay(trip('2024-05-03', ['PT']))).toBe('2024-05-03')
     expect(tripLastDay(trip('2024-02-01', ['PT'], { precision: 'month' }))).toBe('2024-02-29')
     expect(tripLastDay(trip('2024-11-01', ['PT'], { precision: 'month', endOn: '2024-12-01' }))).toBe('2024-12-31')
+    expect(tripLastDay(trip('2015-01-01', ['PT'], { precision: 'year' }))).toBe('2015-12-31')
+    expect(tripLastDay(trip('2015-01-01', ['PT'], { precision: 'year', endOn: '2017-01-01' }))).toBe('2017-12-31')
   })
 
   it('counts started trips for the owner, only finished ones when shared', () => {
@@ -66,6 +68,18 @@ describe('buildPassport', () => {
       'MX 20 MAR 2023',
     ])
     expect(p).toMatchObject({ handle: 'globetrotter', countryCount: 4, sinceYear: 2018 })
+  })
+
+  it('stamps a year-only trip with its year, and shares it once the year is over', () => {
+    const thisYear = trip('2026-01-01', ['PT'], { precision: 'year' })
+    const lastYear = trip('2025-01-01', ['ES'], { precision: 'year', approximate: true })
+    expect(buildPassport('globetrotter', [thisYear, lastYear], TODAY, 'owner').stamps.map((s) => s.dateLabel)).toEqual([
+      '~2025',
+      '2026',
+    ])
+    expect(buildPassport('globetrotter', [thisYear, lastYear], TODAY, 'public').stamps.map((s) => s.countryCode)).toEqual([
+      'ES',
+    ])
   })
 
   it("marks a guessed date on the owner's stamps, not on a shared passport", () => {

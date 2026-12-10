@@ -9,6 +9,7 @@ import * as m0002 from './0002_trips_and_wishes'
 import * as m0003 from './0003_passport_sharing'
 import * as m0004 from './0004_home_country'
 import * as m0005 from './0005_approximate_dates'
+import * as m0006 from './0006_year_precision'
 
 export const migrations: Record<string, Migration> = {
   '0001_users_and_invites': m0001,
@@ -16,4 +17,5 @@ export const migrations: Record<string, Migration> = {
   '0003_passport_sharing': m0003,
   '0004_home_country': m0004,
   '0005_approximate_dates': m0005,
+  '0006_year_precision': m0006,
 }

@@ -18,8 +18,8 @@ export interface StampView {
   key: string
   countryCode: string
   /**
-   * What the stamp says under the country: "3 MAY 2024", "MAY 2024", "~MAY 2024" (a guessed
-   * date) or, shared, "2024".
+   * What the stamp says under the country: "3 MAY 2024", "MAY 2024", "2024", "~MAY 2024" (a
+   * guessed date) or, shared, "2024".
    */
   dateLabel: string
   seed: number
@@ -47,6 +47,7 @@ const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', '
 export function tripLastDay(trip: StampTrip): string {
   const end = trip.endOn ?? trip.startOn
   if (trip.precision === 'day') return end
+  if (trip.precision === 'year') return `${end.slice(0, 4)}-12-31`
   const [y, m] = end.split('-').map(Number) as [number, number]
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
   return `${end.slice(0, 7)}-${String(last).padStart(2, '0')}`
@@ -79,7 +80,8 @@ export function hashSeed(text: string): number {
 function dateLabel(trip: StampTrip, mode: PassportMode): string {
   const [y, m, d] = trip.startOn.split('-').map(Number) as [number, number, number]
   if (mode === 'public') return String(y)
-  const label = trip.precision === 'month' ? `${MONTHS[m - 1]} ${y}` : `${d} ${MONTHS[m - 1]} ${y}`
+  const label =
+    trip.precision === 'year' ? String(y) : trip.precision === 'month' ? `${MONTHS[m - 1]} ${y}` : `${d} ${MONTHS[m - 1]} ${y}`
   return trip.approximate ? `~${label}` : label
 }
 

@@ -5,7 +5,7 @@
  */
 import { z } from 'zod'
 import { isCountryCode } from '../../lib/countries'
-import { checkTripDates } from '../../lib/dates'
+import { checkTripDates, type DatePrecision } from '../../lib/dates'
 import { NOTES_MAX_LENGTH, TITLE_MAX_LENGTH, cleanText } from '../../lib/text-screening'
 import { MAX_TRIP_COUNTRIES, MAX_TRIP_PLACES, type PinPlace } from '../../lib/travel'
 import { ValidationError } from '../errors'
@@ -15,7 +15,7 @@ export const tripInputSchema = z.object({
   title: z.string().max(500).optional(),
   countries: z.array(z.string().max(3)).max(MAX_TRIP_COUNTRIES * 2),
   placeIds: z.array(z.number().int().positive()).max(MAX_TRIP_PLACES * 2),
-  precision: z.enum(['day', 'month']),
+  precision: z.enum(['day', 'month', 'year']),
   approximate: z.boolean().optional(),
   start: z.string().max(20),
   end: z.string().max(20).nullable().optional(),
@@ -33,7 +33,7 @@ export type WishInput = z.infer<typeof wishInputSchema>
 export interface CheckedTrip {
   title: string | null
   notes: string | null
-  precision: 'day' | 'month'
+  precision: DatePrecision
   approximate: boolean
   startOn: string
   endOn: string | null
