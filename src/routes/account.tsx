@@ -116,8 +116,8 @@ function ExportSection() {
     <section>
       <h2 className="font-semibold">Download your data</h2>
       <p className="mt-1 text-sm text-ink-soft">
-        Everything you've added: your trips with their places, dates and notes, your wish list and home
-        country, as a JSON file.
+        Everything you've added: your trips with their places, dates and notes, your wish list, home
+        country and friends, as a JSON file.
       </p>
       <button
         onClick={download}
@@ -153,7 +153,7 @@ function DeleteSection({ handle }: { handle: string }) {
     <section className="rounded-xl border border-stamp/30 bg-stamp/5 p-4">
       <h2 className="font-semibold text-stamp">Delete your account</h2>
       <p className="mt-1 text-sm text-ink-soft">
-        Deletes your account, trips, notes, wish list and passport share link right away. This can't be undone,
+        Deletes your account, trips, notes, wish list, friendships and passport share link right away. This can't be undone,
         so download your data first if you want a copy. Your sign-in with the identity provider isn't
         deleted; signing in again later starts a new, empty account.
       </p>

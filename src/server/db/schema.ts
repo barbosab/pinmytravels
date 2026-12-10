@@ -75,6 +75,26 @@ export interface WishesTable {
   created_at: CreatedAt
 }
 
+/** A one-time friend invite link. Only a hash of the link's secret is kept. */
+export interface FriendInvitesTable {
+  token_hash: string
+  created_by: string
+  created_at: CreatedAt
+  expires_at: Date
+}
+
+/**
+ * One direction of a friendship: what user_id shows friend_id. Every
+ * friendship has both rows, written and removed together.
+ */
+export interface FriendshipsTable {
+  user_id: string
+  friend_id: string
+  shares_cities: ColumnType<boolean, boolean | undefined, boolean>
+  shares_wishes: ColumnType<boolean, boolean | undefined, boolean>
+  created_at: CreatedAt
+}
+
 export interface Database {
   users: UsersTable
   invite_codes: InviteCodesTable
@@ -82,6 +102,8 @@ export interface Database {
   trip_countries: TripCountriesTable
   trip_places: TripPlacesTable
   wishes: WishesTable
+  friend_invites: FriendInvitesTable
+  friendships: FriendshipsTable
 }
 
 export type User = Selectable<UsersTable>

@@ -20,12 +20,15 @@ import { Route as AdminInvitesRouteImport } from './routes/admin/invites'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthLogoutRouteImport } from './routes/auth/logout'
+import { Route as FriendsIndexRouteImport } from './routes/friends/index'
+import { Route as FriendsFriendIdRouteImport } from './routes/friends/$friendId'
 import { Route as PTokenRouteImport } from './routes/p/$token'
 import { Route as TripsTripIdRouteImport } from './routes/trips/$tripId'
 import { Route as TripsNewRouteImport } from './routes/trips/new'
 import { Route as WishesWishIdRouteImport } from './routes/wishes/$wishId'
 import { Route as WishesNewRouteImport } from './routes/wishes/new'
 import { Route as MapCountriesCodeRouteImport } from './routes/_map/countries.$code'
+import { Route as FriendsAcceptTokenRouteImport } from './routes/friends/accept.$token'
 
 const MapRoute = MapRouteImport.update({
   id: '/_map',
@@ -81,6 +84,16 @@ const AuthLogoutRoute = AuthLogoutRouteImport.update({
   path: '/auth/logout',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FriendsIndexRoute = FriendsIndexRouteImport.update({
+  id: '/friends/',
+  path: '/friends/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FriendsFriendIdRoute = FriendsFriendIdRouteImport.update({
+  id: '/friends/$friendId',
+  path: '/friends/$friendId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PTokenRoute = PTokenRouteImport.update({
   id: '/p/$token',
   path: '/p/$token',
@@ -111,6 +124,11 @@ const MapCountriesCodeRoute = MapCountriesCodeRouteImport.update({
   path: '/countries/$code',
   getParentRoute: () => MapRoute,
 } as any)
+const FriendsAcceptTokenRoute = FriendsAcceptTokenRouteImport.update({
+  id: '/friends/accept/$token',
+  path: '/friends/accept/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof MapIndexRoute
@@ -123,12 +141,15 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
+  '/friends/$friendId': typeof FriendsFriendIdRoute
   '/p/$token': typeof PTokenRoute
   '/trips/$tripId': typeof TripsTripIdRoute
   '/trips/new': typeof TripsNewRoute
   '/wishes/$wishId': typeof WishesWishIdRoute
   '/wishes/new': typeof WishesNewRoute
+  '/friends/': typeof FriendsIndexRoute
   '/countries/$code': typeof MapCountriesCodeRoute
+  '/friends/accept/$token': typeof FriendsAcceptTokenRoute
 }
 export interface FileRoutesByTo {
   '/account': typeof AccountRoute
@@ -140,13 +161,16 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
+  '/friends/$friendId': typeof FriendsFriendIdRoute
   '/p/$token': typeof PTokenRoute
   '/trips/$tripId': typeof TripsTripIdRoute
   '/trips/new': typeof TripsNewRoute
   '/wishes/$wishId': typeof WishesWishIdRoute
   '/wishes/new': typeof WishesNewRoute
   '/': typeof MapIndexRoute
+  '/friends': typeof FriendsIndexRoute
   '/countries/$code': typeof MapCountriesCodeRoute
+  '/friends/accept/$token': typeof FriendsAcceptTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -160,13 +184,16 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/logout': typeof AuthLogoutRoute
+  '/friends/$friendId': typeof FriendsFriendIdRoute
   '/p/$token': typeof PTokenRoute
   '/trips/$tripId': typeof TripsTripIdRoute
   '/trips/new': typeof TripsNewRoute
   '/wishes/$wishId': typeof WishesWishIdRoute
   '/wishes/new': typeof WishesNewRoute
   '/_map/': typeof MapIndexRoute
+  '/friends/': typeof FriendsIndexRoute
   '/_map/countries/$code': typeof MapCountriesCodeRoute
+  '/friends/accept/$token': typeof FriendsAcceptTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -181,12 +208,15 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
+    | '/friends/$friendId'
     | '/p/$token'
     | '/trips/$tripId'
     | '/trips/new'
     | '/wishes/$wishId'
     | '/wishes/new'
+    | '/friends/'
     | '/countries/$code'
+    | '/friends/accept/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/account'
@@ -198,13 +228,16 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
+    | '/friends/$friendId'
     | '/p/$token'
     | '/trips/$tripId'
     | '/trips/new'
     | '/wishes/$wishId'
     | '/wishes/new'
     | '/'
+    | '/friends'
     | '/countries/$code'
+    | '/friends/accept/$token'
   id:
     | '__root__'
     | '/_map'
@@ -217,13 +250,16 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/login'
     | '/auth/logout'
+    | '/friends/$friendId'
     | '/p/$token'
     | '/trips/$tripId'
     | '/trips/new'
     | '/wishes/$wishId'
     | '/wishes/new'
     | '/_map/'
+    | '/friends/'
     | '/_map/countries/$code'
+    | '/friends/accept/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -237,11 +273,14 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthLoginRoute: typeof AuthLoginRoute
   AuthLogoutRoute: typeof AuthLogoutRoute
+  FriendsFriendIdRoute: typeof FriendsFriendIdRoute
   PTokenRoute: typeof PTokenRoute
   TripsTripIdRoute: typeof TripsTripIdRoute
   TripsNewRoute: typeof TripsNewRoute
   WishesWishIdRoute: typeof WishesWishIdRoute
   WishesNewRoute: typeof WishesNewRoute
+  FriendsIndexRoute: typeof FriendsIndexRoute
+  FriendsAcceptTokenRoute: typeof FriendsAcceptTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -323,6 +362,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLogoutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/friends/': {
+      id: '/friends/'
+      path: '/friends'
+      fullPath: '/friends/'
+      preLoaderRoute: typeof FriendsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/friends/$friendId': {
+      id: '/friends/$friendId'
+      path: '/friends/$friendId'
+      fullPath: '/friends/$friendId'
+      preLoaderRoute: typeof FriendsFriendIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/p/$token': {
       id: '/p/$token'
       path: '/p/$token'
@@ -365,6 +418,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MapCountriesCodeRouteImport
       parentRoute: typeof MapRoute
     }
+    '/friends/accept/$token': {
+      id: '/friends/accept/$token'
+      path: '/friends/accept/$token'
+      fullPath: '/friends/accept/$token'
+      preLoaderRoute: typeof FriendsAcceptTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -391,11 +451,14 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   AuthLoginRoute: AuthLoginRoute,
   AuthLogoutRoute: AuthLogoutRoute,
+  FriendsFriendIdRoute: FriendsFriendIdRoute,
   PTokenRoute: PTokenRoute,
   TripsTripIdRoute: TripsTripIdRoute,
   TripsNewRoute: TripsNewRoute,
   WishesWishIdRoute: WishesWishIdRoute,
   WishesNewRoute: WishesNewRoute,
+  FriendsIndexRoute: FriendsIndexRoute,
+  FriendsAcceptTokenRoute: FriendsAcceptTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

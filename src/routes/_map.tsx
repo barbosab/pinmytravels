@@ -6,8 +6,9 @@ import { buildPassport } from '../lib/passport'
 import { CountryLabel, CountrySearch } from '../components/Pickers'
 import { TravelMap } from '../components/TravelMap'
 import { countryFlag, countryName } from '../lib/countries'
-import { capitalize, formatTripDates, isUpcoming, localToday } from '../lib/dates'
-import { STATUS_COLOR, STATUS_LABEL, countryVisits, summarize, type CountryStatus } from '../lib/map-summary'
+import { capitalize, formatTripDates, isUpcoming } from '../lib/dates'
+import { useToday } from '../lib/use-today'
+import { PIN_COLOR, STATUS_COLOR, STATUS_LABEL, countryVisits, summarize, type CountryStatus } from '../lib/map-summary'
 import type { TravelData, TripView, WishView } from '../lib/travel'
 import { createWishFn, deleteWishFn, getTravelFn } from '../server/functions/travel'
 
@@ -30,19 +31,17 @@ function Home() {
   return <Dashboard data={loaded.travel} serverToday={loaded.today} />
 }
 
-/** Today in the viewer's time zone, after hydration; the server's date before. */
-function useToday(serverToday: string): string {
-  const [today, setToday] = useState(serverToday)
-  useEffect(() => setToday(localToday()), [])
-  return today
-}
-
 function Dashboard({ data, serverToday }: { data: TravelData; serverToday: string }) {
   const { user } = Route.useRouteContext()
   const today = useToday(serverToday)
   const navigate = useNavigate()
   const home = user?.homeCountry ?? null
   const summary = useMemo(() => summarize(data, today, home), [data, today, home])
+  const fills = useMemo(
+    () => Object.fromEntries(Object.entries(summary.statuses).map(([c, s]) => [c, STATUS_COLOR[s]])),
+    [summary.statuses],
+  )
+  const pins = useMemo(() => summary.pins.map((p) => ({ ...p, color: PIN_COLOR[p.kind] })), [summary.pins])
   const tripCountries = useMemo(() => new Set(data.trips.flatMap((t) => t.countries)), [data.trips])
   // On /countries/<code>, the country in the address. It zooms in only when
   // there are trips there to see; otherwise its page is the world map with
@@ -124,14 +123,15 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
         <div className="min-w-0">
           <div ref={mapFrame} className="relative">
             <TravelMap
-              statuses={summary.statuses}
-              pins={summary.pins}
+              fills={fills}
+              pins={pins}
               selected={selected}
               onSelect={(next) => {
                 fromFinder.current = false
                 select(next)
               }}
               focus={focus}
+              label={focus ? `Map of your travels in ${countryName(focus)}` : 'World map of your travels'}
             />
             {panelCountry && (
               <div className="pointer-events-none md:absolute md:inset-3">

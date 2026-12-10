@@ -20,7 +20,7 @@ export interface Limit {
 
 const MINUTE = 60_000
 export const LIMITS = {
-  /** Creating, changing or deleting trips, wishes, invites, share links. */
+  /** Creating, changing or deleting trips, wishes, invites, share links, friends. */
   write: { name: 'write', max: 60, windowMs: MINUTE },
   /** Place search and handle checks while typing. */
   search: { name: 'search', max: 120, windowMs: MINUTE },
@@ -28,6 +28,8 @@ export const LIMITS = {
   export: { name: 'export', max: 10, windowMs: 60 * MINUTE },
   /** Starting sign-in and the provider's callback, per address. */
   signIn: { name: 'sign-in', max: 60, windowMs: 10 * MINUTE },
+  /** Opening and accepting friend invite links, per person. */
+  friendInvite: { name: 'friend-invite', max: 30, windowMs: 10 * MINUTE },
   /** Opening shared passports, per address. */
   sharedPassport: { name: 'shared-passport', max: 120, windowMs: MINUTE },
 } satisfies Record<string, Limit>

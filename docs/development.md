@@ -50,6 +50,7 @@ src/
     places/        the place list and its search (server only)
     travel/        trips and wishes: validation and storage
     passport/      passports and share links
+    friends/       friend invite links, friendships and what friends see
     account/       export and account deletion
     middleware.ts  security headers, CSRF check, error handling (wired in src/start.ts)
     rate-limit.ts  in-memory rate limits

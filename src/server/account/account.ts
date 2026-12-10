@@ -1,7 +1,7 @@
 /**
  * Your data: set your home country, export everything you've added, or delete
- * your account and all of it. Deleting removes the user row; trips, places, wishes and the share link
- * go with it (ON DELETE CASCADE). Invites you created or used stay, without
+ * your account and all of it. Deleting removes the user row; trips, places, wishes, friendships, friend
+ * invites and the share link go with it (ON DELETE CASCADE). Invites you created or used stay, without
  * your name on them.
  */
 import type { Kysely } from 'kysely'
@@ -9,6 +9,7 @@ import { isCountryCode } from '../../lib/countries'
 import type { TravelData } from '../../lib/travel'
 import type { Database } from '../db/schema'
 import { NotFoundError, ValidationError } from '../errors'
+import { exportFriends } from '../friends/repository'
 import { listTravel } from '../travel/repository'
 
 export interface AccountExport {
@@ -18,6 +19,7 @@ export interface AccountExport {
   account: { handle: string; createdAt: string; passportShared: boolean; homeCountry: string | null }
   trips: Omit<TravelData['trips'][number], 'id'>[]
   wishes: Omit<TravelData['wishes'][number], 'id'>[]
+  friends: Awaited<ReturnType<typeof exportFriends>>
 }
 
 export async function exportAccount(db: Kysely<Database>, userId: string, now = new Date()): Promise<AccountExport> {
@@ -27,7 +29,7 @@ export async function exportAccount(db: Kysely<Database>, userId: string, now = 
     .where('id', '=', userId)
     .executeTakeFirst()
   if (!user) throw new NotFoundError()
-  const { trips, wishes } = await listTravel(db, userId)
+  const [{ trips, wishes }, friends] = await Promise.all([listTravel(db, userId), exportFriends(db, userId)])
   return {
     format: 'pinmytravels-export',
     version: 1,
@@ -40,6 +42,7 @@ export async function exportAccount(db: Kysely<Database>, userId: string, now = 
     },
     trips: trips.map(({ id: _id, ...t }) => t),
     wishes: wishes.map(({ id: _id, ...w }) => w),
+    friends,
   }
 }
 
