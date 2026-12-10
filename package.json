@@ -1,6 +1,6 @@
 {
   "name": "pinmytravels",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "type": "module",
   "description": "Pin the places you've been and want to go, and collect a stamp for every country.",
