@@ -43,8 +43,8 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
 
   function switchPrecision(p: DatePrecision) {
     setPrecision(p)
-    setStart((v) => (v ? toInput(v.length === 7 ? `${v}-01` : v, p) : v))
-    setEnd((v) => (v ? toInput(v.length === 7 ? `${v}-01` : v, p) : v))
+    setStart((v) => (v ? toInput(fromInput(v), p) : v))
+    setEnd((v) => (v ? toInput(fromInput(v), p) : v))
   }
 
   async function onSubmit(e: FormEvent) {
@@ -85,6 +85,24 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
   }
 
   const dateType = precision === 'month' ? 'month' : 'date'
+  // A year is just a number: the browser's date pickers have no year-only mode.
+  const dateInput = (value: string, set: (v: string) => void, extra: { required?: boolean; min?: string }) =>
+    precision === 'year' ? (
+      <input
+        type="number"
+        inputMode="numeric"
+        min={extra.min || 1900}
+        max={2200}
+        step={1}
+        placeholder={extra.required ? '2015' : undefined}
+        className={input}
+        value={value}
+        onChange={(e) => set(e.target.value)}
+        required={extra.required}
+      />
+    ) : (
+      <input type={dateType} className={input} value={value} min={extra.min} onChange={(e) => set(e.target.value)} required={extra.required} />
+    )
 
   return (
     <form onSubmit={onSubmit} className="space-y-6">
@@ -134,8 +152,8 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
 
       <fieldset className="space-y-3">
         <legend className="text-sm font-semibold">When</legend>
-        <div className="flex gap-4 text-sm">
-          {(['day', 'month'] as const).map((p) => (
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          {(['day', 'month', 'year'] as const).map((p) => (
             <label key={p} className="flex items-center gap-2">
               <input
                 type="radio"
@@ -143,18 +161,18 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
                 checked={precision === p}
                 onChange={() => switchPrecision(p)}
               />
-              {p === 'day' ? 'Exact dates' : 'Just the month'}
+              {p === 'day' ? 'Exact dates' : p === 'month' ? 'Just the month' : 'Just the year'}
             </label>
           ))}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm">
             <span className="font-semibold">Start (required)</span>
-            <input type={dateType} className={input} value={start} onChange={(e) => setStart(e.target.value)} required />
+            {dateInput(start, setStart, { required: true })}
           </label>
           <label className="block text-sm">
             <span className="font-semibold">End (optional)</span>
-            <input type={dateType} className={input} value={end} min={start || undefined} onChange={(e) => setEnd(e.target.value)} />
+            {dateInput(end, setEnd, { min: start || undefined })}
           </label>
         </div>
         <label className="flex items-start gap-2 text-sm">
@@ -229,7 +247,12 @@ export function TripForm({ trip, initialCountry }: { trip?: TripView; initialCou
   )
 }
 
-/** A stored date as an <input> value: 'YYYY-MM-DD' or, for month precision, 'YYYY-MM'. */
+/** A stored date as an <input> value: 'YYYY-MM-DD', 'YYYY-MM' (month precision) or 'YYYY' (year precision). */
 function toInput(date: string, precision: DatePrecision): string {
-  return precision === 'month' ? date.slice(0, 7) : date
+  return precision === 'year' ? date.slice(0, 4) : precision === 'month' ? date.slice(0, 7) : date
+}
+
+/** Any <input> value back to a full date, the first day of its month or year. */
+function fromInput(value: string): string {
+  return value.length === 4 ? `${value}-01-01` : value.length === 7 ? `${value}-01` : value
 }

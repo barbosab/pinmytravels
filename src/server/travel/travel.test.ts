@@ -111,6 +111,15 @@ describe('trips', () => {
     expect(leftovers).toEqual([])
   })
 
+  it('stores a year-only trip as 1 January of each year', async () => {
+    await createTrip(db, alice, checkTrip(tripInput({ precision: 'year', start: '2015', end: '2016' })))
+    expect((await listTravel(db, alice)).trips[0]).toMatchObject({
+      precision: 'year',
+      startOn: '2015-01-01',
+      endOn: '2016-01-01',
+    })
+  })
+
   it('remembers dates that are a guess until they are confirmed', async () => {
     const id = await createTrip(db, alice, checkTrip(tripInput({ precision: 'month', start: '2015-08', approximate: true })))
     expect((await listTravel(db, alice)).trips[0]).toMatchObject({ approximate: true, startOn: '2015-08-01' })
