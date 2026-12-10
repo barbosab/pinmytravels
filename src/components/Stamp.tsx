@@ -169,7 +169,8 @@ export function Stamp({ countryCode, dateLabel, seed }: { countryCode: string; d
     <svg
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label={`${countryName(countryCode)}, ${dateLabel}`}
+      // A guessed date's "~" would be read out as "tilde".
+      aria-label={`${countryName(countryCode)}, ${dateLabel.replace(/^~/, 'about ')}`}
       className="h-full w-full overflow-visible"
     >
       <defs>

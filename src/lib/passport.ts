@@ -17,7 +17,10 @@ export type PassportMode = 'owner' | 'public'
 export interface StampView {
   key: string
   countryCode: string
-  /** What the stamp says under the country: "3 MAY 2024", "MAY 2024" or, shared, "2024". */
+  /**
+   * What the stamp says under the country: "3 MAY 2024", "MAY 2024", "~MAY 2024" (a guessed
+   * date) or, shared, "2024".
+   */
   dateLabel: string
   seed: number
 }
@@ -33,6 +36,8 @@ export interface StampTrip {
   startOn: string
   endOn: string | null
   precision: DatePrecision
+  /** The dates are a guess: the owner's stamps say so; a shared passport, with years only, doesn't. */
+  approximate?: boolean
   countries: string[]
 }
 
@@ -74,7 +79,8 @@ export function hashSeed(text: string): number {
 function dateLabel(trip: StampTrip, mode: PassportMode): string {
   const [y, m, d] = trip.startOn.split('-').map(Number) as [number, number, number]
   if (mode === 'public') return String(y)
-  return trip.precision === 'month' ? `${MONTHS[m - 1]} ${y}` : `${d} ${MONTHS[m - 1]} ${y}`
+  const label = trip.precision === 'month' ? `${MONTHS[m - 1]} ${y}` : `${d} ${MONTHS[m - 1]} ${y}`
+  return trip.approximate ? `~${label}` : label
 }
 
 export function buildPassport(

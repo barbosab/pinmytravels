@@ -16,6 +16,7 @@ export const tripInputSchema = z.object({
   countries: z.array(z.string().max(3)).max(MAX_TRIP_COUNTRIES * 2),
   placeIds: z.array(z.number().int().positive()).max(MAX_TRIP_PLACES * 2),
   precision: z.enum(['day', 'month']),
+  approximate: z.boolean().optional(),
   start: z.string().max(20),
   end: z.string().max(20).nullable().optional(),
   notes: z.string().max(10000).optional(),
@@ -33,6 +34,7 @@ export interface CheckedTrip {
   title: string | null
   notes: string | null
   precision: 'day' | 'month'
+  approximate: boolean
   startOn: string
   endOn: string | null
   countries: string[]
@@ -72,6 +74,7 @@ export function checkTrip(input: TripInput): CheckedTrip {
     title: text(input.title, 'Title', TITLE_MAX_LENGTH),
     notes: text(input.notes, 'Notes', NOTES_MAX_LENGTH),
     precision: input.precision,
+    approximate: input.approximate ?? false,
     startOn: dates.startOn,
     endOn: dates.endOn,
     countries: countries.sort(),

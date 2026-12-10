@@ -11,6 +11,7 @@ const trip = (id: string, startOn: string, countries: string[], places = [] as (
   startOn,
   endOn: null,
   precision: 'day' as const,
+  approximate: false,
   notes: null,
   countries,
   places,

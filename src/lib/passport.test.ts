@@ -68,6 +68,18 @@ describe('buildPassport', () => {
     expect(p).toMatchObject({ handle: 'globetrotter', countryCount: 4, sinceYear: 2018 })
   })
 
+  it("marks a guessed date on the owner's stamps, not on a shared passport", () => {
+    const guessed = [trip('2019-06-01', ['IT'], { precision: 'month', approximate: true }), trip('2023-03-20', ['MX'])]
+    expect(buildPassport('globetrotter', guessed, TODAY, 'owner').stamps.map((s) => s.dateLabel)).toEqual([
+      '~JUN 2019',
+      '20 MAR 2023',
+    ])
+    expect(buildPassport('globetrotter', guessed, TODAY, 'public').stamps.map((s) => s.dateLabel)).toEqual([
+      '2019',
+      '2023',
+    ])
+  })
+
   it('shows only years when shared', () => {
     const p = buildPassport('globetrotter', trips, TODAY, 'public')
     expect(p.stamps.map((s) => s.dateLabel)).toEqual(['2018', '2019', '2019', '2023', '2023'])

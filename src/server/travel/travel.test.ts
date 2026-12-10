@@ -90,6 +90,7 @@ describe('trips', () => {
         startOn: '2024-05-03',
         endOn: '2024-05-12',
         precision: 'day',
+        approximate: false,
         notes: 'Tram 28 up to the castle.',
         countries: ['PT'],
         places: expect.arrayContaining([
@@ -108,6 +109,14 @@ describe('trips', () => {
     expect((await listTravel(db, alice)).trips).toEqual([])
     const leftovers = await db.selectFrom('trip_places').selectAll().execute()
     expect(leftovers).toEqual([])
+  })
+
+  it('remembers dates that are a guess until they are confirmed', async () => {
+    const id = await createTrip(db, alice, checkTrip(tripInput({ precision: 'month', start: '2015-08', approximate: true })))
+    expect((await listTravel(db, alice)).trips[0]).toMatchObject({ approximate: true, startOn: '2015-08-01' })
+
+    await updateTrip(db, alice, id, checkTrip(tripInput({ start: '2015-08-14', end: null, approximate: false })))
+    expect((await listTravel(db, alice)).trips[0]).toMatchObject({ approximate: false, startOn: '2015-08-14' })
   })
 
   it("keeps each person's trips to themselves", async () => {

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, createFileRoute, redirect, useNavigate, useParams, useRouter } from '@tanstack/react-router'
+import { Link, createFileRoute, redirect, useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
 import maplibreCss from 'maplibre-gl/dist/maplibre-gl.css?url'
 import { Stamp } from '../components/Stamp'
 import { buildPassport } from '../lib/passport'
 import { CountryLabel, CountrySearch } from '../components/Pickers'
 import { TravelMap } from '../components/TravelMap'
 import { countryFlag, countryName } from '../lib/countries'
-import { formatTripDates, isUpcoming, localToday } from '../lib/dates'
+import { capitalize, formatTripDates, isUpcoming, localToday } from '../lib/dates'
 import { STATUS_COLOR, STATUS_LABEL, countryVisits, summarize, type CountryStatus } from '../lib/map-summary'
 import type { TravelData, TripView, WishView } from '../lib/travel'
 import { createWishFn, deleteWishFn, getTravelFn } from '../server/functions/travel'
@@ -48,6 +48,7 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
   // there are trips there to see; otherwise its page is the world map with
   // the country picked.
   const code = (useParams({ strict: false }) as { code?: string }).code ?? null
+  const onlyApproximate = useSearch({ strict: false, select: (s) => (s as { dates?: string }).dates === 'approximate' })
   const focus = code && tripCountries.has(code) ? code : null
   const [picked, setPicked] = useState<string | null>(null)
   // Coming back out to the world keeps the country picked.
@@ -164,7 +165,7 @@ function Dashboard({ data, serverToday }: { data: TravelData; serverToday: strin
             </div>
           ) : (
             <div className="grid gap-6 lg:grid-cols-2">
-              <TripList trips={data.trips} today={today} />
+              <TripList trips={data.trips} today={today} onlyApproximate={onlyApproximate} />
               <WishList wishes={data.wishes} />
             </div>
           )}
@@ -237,7 +238,7 @@ function CountryPanel({
     }
   }
 
-  const when = (t: TripView) => formatTripDates(t.startOn, null, t.precision)
+  const when = (t: TripView) => formatTripDates(t.startOn, null, t.precision, t.approximate)
   const { first, last, next } = visits
 
   return (
@@ -300,13 +301,38 @@ function CountryPanel({
   )
 }
 
-function TripList({ trips, today }: { trips: TripView[]; today: string }) {
+/**
+ * All trips, or (`onlyApproximate`, /?dates=approximate) just the ones whose
+ * dates are a guess, so they're quick to find once the real dates turn up.
+ * The filter links keep the scroll position: the list changes in place, under them.
+ */
+function TripList({ trips, today, onlyApproximate }: { trips: TripView[]; today: string; onlyApproximate: boolean }) {
+  const approximate = trips.filter((t) => t.approximate)
+  const shown = onlyApproximate ? approximate : trips
   return (
     <div className="space-y-3">
-      <h2 className="stamp-title text-sm text-stamp">Trips</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="stamp-title text-sm text-stamp">{onlyApproximate ? 'Trips with approximate dates' : 'Trips'}</h2>
+        {onlyApproximate ? (
+          <Link to="/" resetScroll={false} className="text-sm text-sea-deep underline underline-offset-4">Show all trips</Link>
+        ) : (
+          approximate.length > 0 && (
+            <Link to="/" search={{ dates: 'approximate' }} resetScroll={false} className="text-sm text-sea-deep underline underline-offset-4">
+              Approximate dates ({approximate.length})
+            </Link>
+          )
+        )}
+      </div>
       {trips.length === 0 && <p className="text-sm text-ink-soft">No trips yet.</p>}
+      {onlyApproximate && (
+        <p className="text-sm text-ink-soft">
+          {approximate.length
+            ? 'Open a trip to put in its real dates and untick "These dates are a guess".'
+            : 'None left: every trip has its real dates.'}
+        </p>
+      )}
       <ul>
-        {newestFirst(trips, today).map((t) => (
+        {newestFirst(shown, today).map((t) => (
           <li key={t.id}>
             <TripCard trip={t} today={today} />
           </li>
@@ -344,7 +370,7 @@ function TripCard({ trip: t, today, country }: { trip: TripView; today: string; 
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <span className="font-display text-2xl leading-tight">{t.title || t.countries.map(countryName).join(', ')}</span>
-        <span className="font-stamp text-xs text-ink-soft">{formatTripDates(t.startOn, t.endOn, t.precision)}</span>
+        <span className="font-stamp text-xs text-ink-soft">{formatTripDates(t.startOn, t.endOn, t.precision, t.approximate)}</span>
       </div>
       <p className="mt-1 text-sm">
         {!country && <span aria-hidden>{t.countries.map(countryFlag).join(' ')}</span>}
@@ -431,8 +457,8 @@ function TripDetail({ trip: t, code, today }: { trip: TripView; code: string; to
   return (
     <article className="border-b border-ink/20 py-3 [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h3 className="font-display text-2xl">{t.title || formatTripDates(t.startOn, t.endOn, t.precision)}</h3>
-        {t.title && <span className="text-sm text-ink-soft">{formatTripDates(t.startOn, t.endOn, t.precision)}</span>}
+        <h3 className="font-display text-2xl">{t.title || capitalize(formatTripDates(t.startOn, t.endOn, t.precision, t.approximate))}</h3>
+        {t.title && <span className="text-sm text-ink-soft">{formatTripDates(t.startOn, t.endOn, t.precision, t.approximate)}</span>}
       </div>
       {isUpcoming(t.startOn, today) && <UpcomingBadge />}
       {places.length > 0 ? (

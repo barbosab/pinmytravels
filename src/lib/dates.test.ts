@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkTripDates, formatTripDates, isUpcoming, isValidDate, localToday, toMonthStart } from './dates'
+import { capitalize, checkTripDates, formatTripDates, isUpcoming, isValidDate, localToday, toMonthStart } from './dates'
 
 describe('dates', () => {
   it('validates real calendar dates', () => {
@@ -43,6 +43,13 @@ describe('dates', () => {
     expect(formatTripDates('2024-05-01', null, 'month')).toBe('May 2024')
     expect(formatTripDates('2024-05-01', '2024-07-01', 'month')).toBe('May to Jul 2024')
     expect(formatTripDates('2023-12-01', '2024-01-01', 'month')).toBe('Dec 2023 to Jan 2024')
+  })
+
+  it('says "about" for dates that are a guess', () => {
+    expect(formatTripDates('2024-05-01', null, 'month', true)).toBe('about May 2024')
+    expect(formatTripDates('2024-05-03', '2024-05-12', 'day', true)).toBe('about 3 to 12 May 2024')
+    expect(formatTripDates('2024-05-03', null, 'day', false)).toBe('3 May 2024')
+    expect(capitalize(formatTripDates('2024-05-01', null, 'month', true))).toBe('About May 2024')
   })
 
   it('knows upcoming from past', () => {

@@ -41,6 +41,8 @@ export interface TripsTable {
   end_on: string | null
   /** 'month': only the year and month are known; dates hold the 1st. */
   date_precision: 'day' | 'month'
+  /** The dates are a guess, to be confirmed. */
+  dates_approximate: ColumnType<boolean, boolean | undefined, boolean>
   /** Private: shown only to the trip's owner. */
   notes: string | null
   created_at: CreatedAt

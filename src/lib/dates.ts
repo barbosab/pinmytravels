@@ -67,8 +67,26 @@ function parts(date: string) {
   return { y, m, d, month: MONTHS[m - 1]! }
 }
 
-/** "May 2024", "3 May 2024", "3 to 10 May 2024", "28 Apr to 3 May 2024", "Dec 2023 to Jan 2024". */
-export function formatTripDates(startOn: string, endOn: string | null, precision: DatePrecision): string {
+/**
+ * "May 2024", "3 May 2024", "3 to 10 May 2024", "28 Apr to 3 May 2024", "Dec 2023 to Jan 2024";
+ * dates that are a guess (`approximate`) read "about May 2024".
+ */
+export function formatTripDates(
+  startOn: string,
+  endOn: string | null,
+  precision: DatePrecision,
+  approximate = false,
+): string {
+  const text = formatExact(startOn, endOn, precision)
+  return approximate ? `about ${text}` : text
+}
+
+/** Text to start a sentence or heading with: "About May 2024". */
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+function formatExact(startOn: string, endOn: string | null, precision: DatePrecision): string {
   const s = parts(startOn)
   const one = (p: ReturnType<typeof parts>) =>
     precision === 'month' ? `${p.month} ${p.y}` : `${p.d} ${p.month} ${p.y}`
